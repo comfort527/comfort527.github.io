@@ -126,7 +126,8 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 #dlg-msg,#v-msg{font-size:14px;min-height:1.4em;margin:0}
 .vsec{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .vsec h4{margin:0;font-size:15.5px}
-#dlg-vault .dlg{max-height:88vh;overflow:auto}
+#dlg-vault .dlg,#dlg-repw .dlg{max-height:88vh;overflow:auto}
+#rp-list{margin:0;padding-left:1.3em;font-size:14px;line-height:1.9}#rp-list .ok{color:var(--ok)}#rp-list .bad{color:var(--bad)}
 .vlist{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;font-size:14px}
 .vlist label{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
 .vlist label input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
@@ -147,6 +148,7 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
     <div class="sep">設定</div>
     <button type="button" class="nav" data-act="setup"><i>☁️</i>雲端設定</button>
     <button type="button" class="nav" data-act="vault"><i>🔑</i>主密碼登入</button>
+    <button type="button" class="nav" data-act="repw"><i>🔁</i>更換開啟密碼</button>
     <button type="button" class="nav" data-act="install" hidden><i>⬇</i>安裝成 App</button>
     <div class="foot"><span class="dot" data-dot></span><span data-short></span></div>
   </aside>
@@ -243,6 +245,19 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
 
     <p id="v-msg" role="status"></p>
     <div class="actions"><button type="submit">關閉</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-repw">
+  <form class="dlg" method="dialog">
+    <h3>更換開啟密碼</h3>
+    <p class="hint">把四個工具網站目前的加密內容，在你的瀏覽器裡解開後改用新密碼重新加密。密碼只在這台裝置的瀏覽器裡處理，不會傳到任何地方。網頁內容不變，只換密碼。</p>
+    <label>目前的開啟密碼<input id="rp-old" type="password" autocomplete="off" spellcheck="false"></label>
+    <label>新的開啟密碼（至少 12 個字，建議四、五個不相干的詞串在一起）<input id="rp-new1" type="password" autocomplete="new-password" spellcheck="false"></label>
+    <label>再輸入一次<input id="rp-new2" type="password" autocomplete="new-password" spellcheck="false"></label>
+    <ol id="rp-list" hidden></ol>
+    <p id="rp-msg" class="hint" role="status"></p>
+    <div class="actions"><button type="submit">關閉</button><button type="button" class="primary" id="rp-go">產生新密碼版本</button></div>
   </form>
 </dialog>
 
@@ -495,7 +510,7 @@ const KNOWN = {
 const LOOKS_SECRET = /token|secret|apikey|api-key|api_key|password|passwd|pwd|unlock|auth|sync|cloud|worker|admin|key$|key:|tdx/i;
 const NOT_SECRET = /^(duty-portal-cache|duty-shared-places|duty-nav|road-history)|:data$|:places$|sidebar|width|theme|layout|cache|:model$/i;
 const MAX_ITEM = 8000;
-const vb64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const vb64 = b => { const u = new Uint8Array(b); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
 const vd64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const vMsg = (t, bad) => { $('v-msg').textContent = t; $('v-msg').style.color = bad ? 'var(--bad)' : ''; };
 let vaultFile = null;
@@ -622,6 +637,81 @@ async function vUpload(text) {
   } catch (e) { return false; }
 }
 
+// ── 更換開啟密碼 ──
+// 讀四個工具網站目前的 index.html，取出加密內容（{v,iter,salt,iv,data}，AES-256-GCM＋PBKDF2），
+// 用舊密碼解開（只到 gzip 為止，不解壓縮）再用新密碼加密，放回同一份解鎖畫面。網頁內容與解鎖畫面完全不變。
+// 結果存到私人資料 repo 的 _發布暫存/（等使用者說「部署」再放上公開網站）；權杖不能寫入時改為下載。
+const REPW_DIR = '_發布暫存';
+const PAYLOAD_RE = /(<script id="payload" type="application\/json">)([\s\S]*?)(<\/script>)/;
+const rpMsg = (t, bad) => { $('rp-msg').textContent = t; $('rp-msg').style.color = bad ? 'var(--bad)' : ''; };
+async function pbk(pw, salt, iter, use) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, [use]);
+}
+function openRepw() {
+  $('rp-old').value = $('rp-new1').value = $('rp-new2').value = '';
+  $('rp-list').hidden = true; $('rp-list').innerHTML = ''; rpMsg('');
+  $('dlg-repw').showModal(); $('rp-old').focus();
+}
+async function rpPut(path, text) {   // 寫進私人資料 repo；不行就回傳 false
+  if (!ready()) return false;
+  const url = 'https://api.github.com/repos/' + cfg.repo + '/contents/' + enc(path);
+  const h = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  try {
+    let sha; const cur = await fetch(url, { headers: h, cache: 'no-store' });
+    if (cur.ok) sha = (await cur.json()).sha; else if (cur.status !== 404) return false;
+    const body = { message: '暫存新開啟密碼的加密網頁（等待部署）', content: btoa(unescape(encodeURIComponent(text))) };
+    if (sha) body.sha = sha;
+    return (await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify(body) })).ok;
+  } catch (e) { return false; }
+}
+$('rp-go').onclick = async () => {
+  const oldPw = $('rp-old').value, p1 = $('rp-new1').value, p2 = $('rp-new2').value;
+  if (!oldPw) return rpMsg('請輸入目前的開啟密碼。', true);
+  if (p1.length < 12) return rpMsg('新密碼至少 12 個字。', true);
+  if (p1 !== p2) return rpMsg('兩次輸入的新密碼不一樣。', true);
+  if (p1.trim() !== p1) return rpMsg('新密碼前後不要有空白。', true);
+  if (p1 === oldPw) return rpMsg('新密碼不能跟目前的一樣。', true);
+  const btn = $('rp-go'); btn.disabled = true;
+  const list = $('rp-list'); list.hidden = false;
+  list.innerHTML = TOOLS.map(t => `<li id="rp-${t.id}">${esc(t.name)}：等待中</li>`).join('');
+  const line = (t, text, cls) => { const li = $('rp-' + t.id); li.textContent = `${t.name}：${text}`; li.className = cls || ''; };
+  rpMsg('處理中，每個工具需要幾秒…');
+  try {
+    const newSalt = crypto.getRandomValues(new Uint8Array(16));   // 四個工具用同一個 salt，之後記住密碼只要算一次
+    const newKey = await pbk(p1, newSalt, 600000, 'encrypt');
+    const out = [];
+    for (const t of TOOLS) {
+      line(t, '讀取網站…');
+      const html = await (await fetch(t.url + 'index.html?t=' + Date.now(), { cache: 'no-store' })).text();
+      const m = html.match(PAYLOAD_RE); if (!m) throw Object.assign(new Error('找不到加密內容'), { tool: t });
+      const P = JSON.parse(m[2]);
+      line(t, '用目前的密碼解開…');
+      let gz;
+      try { gz = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(P.iv) }, await pbk(oldPw, vd64(P.salt), P.iter, 'decrypt'), vd64(P.data)); }
+      catch (e) { throw Object.assign(new Error('目前的開啟密碼不對'), { tool: t }); }
+      line(t, '用新密碼加密…');
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, newKey, gz);
+      const payload = JSON.stringify({ v: 1, iter: 600000, salt: vb64(newSalt), iv: vb64(iv), data: vb64(data) });
+      out.push({ t, name: t.url.replace(/\//g, '') + '.html', html: html.replace(PAYLOAD_RE, (_, a, __, c) => a + payload + c) });
+      line(t, '完成', 'ok');
+    }
+    rpMsg('上傳到私人資料 repo…');
+    let up = true;
+    for (const f of out) if (!(await rpPut(REPW_DIR + '/' + f.name, f.html))) { up = false; break; }
+    if (up) rpMsg(`四個新版網頁已存到私人資料 repo 的「${REPW_DIR}」資料夾（加密過，看不到內容）。請跟 Claude 說「部署新密碼」，換好之後各裝置第一次打開要輸入新密碼。`);
+    else {
+      for (const f of out) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.html], { type: 'text/html' })); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+      rpMsg('權杖不能寫入私人資料 repo，已改為下載四個檔案。請把它們傳給 Claude，或上傳到各工具的 repo 取代 index.html。');
+    }
+    $('rp-old').value = $('rp-new1').value = $('rp-new2').value = '';
+  } catch (e) {
+    if (e.tool) line(e.tool, e.message, 'bad');
+    rpMsg(e.tool ? e.message + '，沒有任何網站被修改。' : '失敗：' + errText(e) + '，沒有任何網站被修改。', true);
+  } finally { btn.disabled = false; }
+};
+
 // 全部登出：按兩下才執行（第一下變紅色確認）
 let outTimer = 0;
 function disarmOut() { clearTimeout(outTimer); const b = $('v-btn-out'); b.classList.remove('arm'); b.textContent = '全部登出'; }
@@ -643,6 +733,7 @@ $('v-btn-out').onclick = () => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
   if (b.dataset.act === 'setup') openSetup();
+  else if (b.dataset.act === 'repw') openRepw();
   else if (b.dataset.act === 'vault') { if (dlg.open) dlg.close(); openVault(); }
   else if (b.dataset.act === 'install') doInstall();
   else if (b.dataset.act === 'refresh') refresh();
