@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#176a70">
+<title>勤務執行系統</title>
+<style>
+:root{--ink:#243443;--sub:#5d6d7a;--bg:#eef2f4;--card:#fff;--line:#d3dde3;--teal:#176a70;--soft:#dceeec;--ok:#2f8a5b;--warn:#c27a1e;--bad:#ad3d40;font-family:"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px 32px}
+main{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+h1{font-size:26px;margin:0;flex:1;letter-spacing:.04em}
+h1 small{display:block;font-size:14px;font-weight:400;color:var(--sub);letter-spacing:0;margin-top:4px}
+button{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--teal)}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.status{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:#aab6bf;flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.status span{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.tool{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:16px;padding:16px 18px;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
+.tool:hover{box-shadow:0 6px 18px rgba(36,52,67,.12);transform:translateY(-2px)}
+.tool h2{margin:0;font-size:20px;display:flex;align-items:center;gap:8px}
+.tool h2 i{font-style:normal;font-size:24px}
+.tool p{margin:0;color:var(--sub);font-size:14px;line-height:1.5}
+.meta{margin-top:auto;font-size:13px;line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+.meta div{display:flex;gap:6px}
+.meta b{font-weight:600;min-width:4.5em;color:var(--sub)}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--teal)}
+.badge.off{background:#eef0f2;color:var(--sub)}
+footer{margin-top:24px;font-size:13px;color:var(--sub);line-height:1.6}
+dialog{border:none;border-radius:16px;padding:0;width:min(460px,94vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,30,40,.45)}
+.dlg{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.dlg h3{margin:0;font-size:19px}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--sub)}
+.dlg input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.actions .left{margin-right:auto}
+#dlg-msg{font-size:14px;min-height:1.4em;margin:0}
+.hint{font-size:13px;color:var(--sub);margin:0;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>勤務執行系統<small>道路表、勤務申請、會勘紀錄、警衛路線，一頁進入</small></h1>
+    <button type="button" id="btn-refresh">重新整理狀態</button>
+    <button type="button" class="primary" id="btn-setup">雲端設定</button>
+  </header>
+
+  <div class="status" id="status"><i class="dot" id="status-dot"></i><span id="status-text">檢查中…</span></div>
+
+  <section class="grid" id="tools"></section>
+
+  <footer>
+    雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。<br>
+    警衛路線工作台使用自己的加密同步，請在工作台內的「設定」管理。<br>
+    本頁不會修改任何工具或雲端資料，只讀取狀態。
+  </footer>
+</main>
+
+<dialog id="dlg">
+  <form class="dlg" method="dialog" id="dlg-form">
+    <h3>雲端設定</h3>
+    <label>資料 repo<input id="in-repo" autocomplete="off" spellcheck="false" placeholder="comfort527/road-table-data"></label>
+    <label>GitHub 權杖
+      <span class="row"><input id="in-token" type="password" autocomplete="off" spellcheck="false"><button type="button" id="btn-show" aria-pressed="false">顯示</button></span>
+    </label>
+    <p class="hint">權杖只存在這台裝置的瀏覽器。換裝置要重新設定一次。</p>
+    <p id="dlg-msg"></p>
+    <div class="actions">
+      <button type="button" class="left" id="btn-disconnect">中斷連線</button>
+      <button type="button" id="btn-close">關閉</button>
+      <button type="button" class="primary" id="btn-connect">連線</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+const CFG_KEY = 'road-editor-cloud:v1';            // 與三個編輯器共用的雲端設定
+const DEFAULT_REPO = 'comfort527/road-table-data';
+const TOOLS = [
+  { id: 'road',   icon: '🛣️', name: '道路表',       url: '/road-table-editor/',     accent: '#176a70', unlock: 'road-editor-unlock:v1',   dir: '行程',    desc: '編排行程、道路與路線表。' },
+  { id: 'duty',   icon: '📝', name: '勤務申請',     url: '/duty-request-site/',     accent: '#1f6fb5', unlock: 'duty-editor-unlock:v1',   dir: '勤務申請', desc: '填寫並輸出勤務申請表。' },
+  { id: 'survey', icon: '📋', name: '會勘紀錄',     url: '/survey-record-site/',    accent: '#1f7a6c', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄', desc: '製作會勘紀錄表，人員資料取自雲端資料庫。' },
+  { id: 'guard',  icon: '🗺️', name: '警衛路線工作台', url: '/guard-route-workbench/', accent: '#d9822b', unlock: 'guard-route-unlock:v1',   desc: '規劃警衛路線、地圖圖層與分享。', ownSync: true }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+let cfg = (() => { try { return JSON.parse(load(CFG_KEY)) || {}; } catch (e) { return {}; } })();
+const ready = () => !!(cfg.token && cfg.repo);
+
+async function gh(path) {
+  const res = await fetch('https://api.github.com/repos/' + cfg.repo + path, {
+    cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+  });
+  if (res.ok) return res.json();
+  const err = new Error(
+    res.status === 401 ? '權杖無效或已過期，請重新設定。' :
+    res.status === 404 ? '找不到資料 repo，或權杖沒有權限讀取它。' :
+    res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0' ? 'GitHub 使用次數已達上限，請稍後再試。' :
+    `GitHub 回應錯誤（${res.status}）。`);
+  err.status = res.status;
+  throw err;
+}
+const enc = p => p.split('/').map(encodeURIComponent).join('/');
+const fmtTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); };
+
+function setStatus(kind, text) { $('status-dot').className = 'dot ' + kind; $('status-text').textContent = text; }
+
+function render(info = {}) {
+  $('tools').innerHTML = TOOLS.map(t => {
+    const remembered = !!load(t.unlock);
+    const i = info[t.id];
+    let cloud;
+    if (t.ownSync) cloud = '<span class="badge off">工作台內自行設定</span>';
+    else if (!ready()) cloud = '<span class="badge off">尚未連線</span>';
+    else if (!i) cloud = '讀取中…';
+    else if (i.error) cloud = esc(i.error);
+    else cloud = `${i.count} 筆` + (i.latest ? `，最新：${esc(i.latest)}` : '');
+    const updated = i && i.updated ? `<div><b>最後更新</b><span>${esc(i.updated)}</span></div>` : '';
+    return `<a class="tool" href="${t.url}" style="--accent:${t.accent}">
+      <h2><i>${t.icon}</i>${esc(t.name)}</h2>
+      <p>${esc(t.desc)}</p>
+      <div class="meta">
+        <div><b>雲端紀錄</b><span>${cloud}</span></div>${updated}
+        <div><b>頁面密碼</b><span class="badge${remembered ? '' : ' off'}">${remembered ? '這台裝置已記住' : '開啟時需輸入'}</span></div>
+      </div></a>`;
+  }).join('');
+}
+
+let busy = false;
+async function refresh() {
+  if (busy) return;
+  if (!ready()) { setStatus('', '尚未連線雲端。按右上「雲端設定」輸入 GitHub 權杖，三個工具會一起套用。'); render(); return; }
+  busy = true; $('btn-refresh').disabled = true;
+  setStatus('warn', `連線中：${cfg.repo}…`);
+  const info = {};
+  render(info);
+  try {
+    await gh('');   // 先確認 repo 與權杖可用
+    setStatus('ok', `已連線：${cfg.repo}`);
+    await Promise.all(TOOLS.filter(t => t.dir).map(async t => {
+      try {
+        let items = [];
+        try { items = await gh('/contents/' + enc(t.dir)); } catch (e) { if (e.status !== 404) throw e; }
+        const files = (Array.isArray(items) ? items : []).filter(f => f.type === 'file' && /\.json$/i.test(f.name))
+          .sort((a, b) => b.name.localeCompare(a.name, 'zh-Hant'));
+        const commits = files.length ? await gh('/commits?per_page=1&path=' + encodeURIComponent(t.dir)).catch(() => []) : [];
+        const c = commits[0];
+        info[t.id] = { count: files.length, latest: files[0] ? files[0].name.replace(/\.json$/i, '') : '', updated: c ? fmtTime(c.commit.committer.date) : '' };
+      } catch (e) { info[t.id] = { error: e.message || '讀取失敗' }; }
+      render(info);
+    }));
+  } catch (e) {
+    setStatus('bad', e instanceof TypeError ? '網路連線失敗，請確認網路。' : e.message);
+    render({});
+  } finally { busy = false; $('btn-refresh').disabled = false; }
+}
+
+// ── 雲端設定（寫入與三個編輯器相同的格式：{ ...舊設定, token, repo }）──
+const dlg = $('dlg');
+const dlgMsg = (t, bad) => { $('dlg-msg').textContent = t; $('dlg-msg').style.color = bad ? 'var(--bad)' : ''; };
+$('btn-setup').onclick = () => {
+  $('in-repo').value = cfg.repo || DEFAULT_REPO;
+  $('in-token').value = cfg.token || '';
+  dlgMsg(ready() ? `目前已連線：${cfg.repo}` : '尚未連線。');
+  dlg.showModal();
+};
+$('btn-close').onclick = () => dlg.close();
+$('btn-show').onclick = e => { const show = $('in-token').type === 'password'; $('in-token').type = show ? 'text' : 'password'; e.target.textContent = show ? '隱藏' : '顯示'; e.target.setAttribute('aria-pressed', show); };
+$('btn-connect').onclick = async () => {
+  const repo = $('in-repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, '');
+  const token = $('in-token').value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return dlgMsg('repo 格式應為「帳號/名稱」。', true);
+  if (!token) return dlgMsg('請輸入 GitHub 權杖。', true);
+  const previous = cfg;
+  cfg = { ...previous, token, repo };
+  $('btn-connect').disabled = true; dlgMsg('驗證中…');
+  try { await gh(''); }
+  catch (e) { cfg = previous; $('btn-connect').disabled = false; return dlgMsg(e instanceof TypeError ? '網路連線失敗，請確認網路。' : e.message, true); }
+  store(CFG_KEY, JSON.stringify(cfg));
+  $('btn-connect').disabled = false;
+  dlg.close();
+  refresh();
+};
+$('btn-disconnect').onclick = () => {
+  cfg = { repo: cfg.repo };
+  store(CFG_KEY, JSON.stringify(cfg));
+  $('in-token').value = '';
+  dlgMsg('已中斷連線，這台裝置不再保存權杖（三個工具一起生效）。');
+  refresh();
+};
+$('btn-refresh').onclick = refresh;
+window.addEventListener('storage', e => { if (e.key === CFG_KEY) { try { cfg = JSON.parse(e.newValue) || {}; } catch (_) { cfg = {}; } refresh(); } });
+window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+
+render();
+refresh();
+</script>
+</body>
+</html>
