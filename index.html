@@ -4,44 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#176a70">
+<meta name="theme-color" content="#16343a">
 <title>勤務執行系統</title>
 <style>
-:root{--ink:#243443;--sub:#5d6d7a;--bg:#eef2f4;--card:#fff;--line:#d3dde3;--teal:#176a70;--soft:#dceeec;--ok:#2f8a5b;--warn:#c27a1e;--bad:#ad3d40;font-family:"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif;color:var(--ink);background:var(--bg)}
+:root{--ink:#1f2d3a;--sub:#66727e;--line:#e1e6ea;--bg:#f4f6f8;--teal:#176a70;--side:#16343a;--ok:#23764d;--okbg:#dcf1e7;--bad:#ad3d40;--warn:#c27a1e;font-family:"Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans CJK TC",sans-serif;color:var(--ink);background:var(--bg)}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px 32px}
-main{max-width:960px;margin:0 auto}
-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
-h1{font-size:26px;margin:0;flex:1;letter-spacing:.04em}
-h1 small{display:block;font-size:14px;font-weight:400;color:var(--sub);letter-spacing:0;margin-top:4px}
-button{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+body{margin:0;min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
 button:hover{border-color:var(--teal)}
 button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
 button:disabled{opacity:.5;cursor:default}
-.status{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:15px}
-.dot{width:12px;height:12px;border-radius:50%;background:#aab6bf;flex:none}
-.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
-.status span{flex:1}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.tool{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:16px;padding:16px 18px;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
-.tool:hover{box-shadow:0 6px 18px rgba(36,52,67,.12);transform:translateY(-2px)}
-.tool h2{margin:0;font-size:20px;display:flex;align-items:center;gap:8px}
-.tool h2 i{font-style:normal;font-size:24px}
-.tool p{margin:0;color:var(--sub);font-size:14px;line-height:1.5}
-.meta{margin-top:auto;font-size:13px;line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
-.meta div{display:flex;gap:6px}
-.meta b{font-weight:600;min-width:4.5em;color:var(--sub)}
-.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--teal)}
-.badge.off{background:#eef0f2;color:var(--sub)}
-footer{margin-top:24px;font-size:13px;color:var(--sub);line-height:1.6}
+.dot{width:9px;height:9px;border-radius:50%;background:#aab6bf;display:inline-block;flex:none}
+.dot.ok{background:#3fbf7f}.dot.warn{background:#e2a33b}.dot.bad{background:#e05a5d}
+.tag{font-size:11.5px;padding:1px 7px;border-radius:6px;color:#fff;margin-right:6px;white-space:nowrap}
+.chip{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.miss{border:1px dashed #c9d1d7;color:var(--sub)}
+a.chip.ok:hover{background:#c8e9d8}
+.empty{color:var(--sub);font-size:14px;padding:14px 0}
+.muted{color:var(--sub)}
+
+/* ── 電腦版：側欄＋儀表板 ── */
+.layout{display:flex;min-height:100vh}
+aside{width:230px;flex:none;background:var(--side);color:#cfe3e2;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+aside h1{color:#fff;font-size:20px;margin:0 8px 22px;letter-spacing:.06em}
+aside a,aside button.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:15px;border:none;background:none;color:inherit;width:100%;text-align:left}
+aside a:hover,aside button.nav:hover{background:#204349}
+aside .on{background:#24525a;color:#fff}
+aside i{font-style:normal;width:22px;text-align:center}
+aside .sep{font-size:12px;color:#7fa3a3;margin:16px 12px 4px}
+aside .foot{margin-top:auto;font-size:13px;padding:12px;border-top:1px solid #2c5157;display:flex;gap:8px;align-items:center;word-break:break-all}
+main{flex:1;min-width:0;padding:26px 30px 40px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.top h2{margin:0;font-size:24px}.top p{margin:4px 0 0;color:var(--sub);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;transition:box-shadow .15s,transform .15s}
+.tile:hover{box-shadow:0 6px 16px rgba(20,40,60,.1);transform:translateY(-2px)}
+.tile .ic{font-size:22px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--tbg);flex:none}
+.tile b{display:block;font-size:16px}
+.tile small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}
+.tile .lock{color:var(--sub)}.tile .lock.on{color:var(--ok)}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.panel h3{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.panel h3 span{font-weight:400;color:var(--sub);font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+th{color:var(--sub);font-weight:400;font-size:12.5px;text-align:left;padding:6px}
+td{padding:9px 6px;border-top:1px solid var(--line)}
+th:first-child,td:first-child{width:110px}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.file:first-of-type{border-top:none}
+.file>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file small{color:var(--sub);white-space:nowrap}
+.more{margin-top:8px;width:100%}
+.note{margin-top:14px;font-size:12.5px;color:var(--sub);line-height:1.7}
+
+/* ── 手機版：App 型 ── */
+.m{display:none}
+@media (max-width:860px){
+  .layout{display:none}
+  .m{display:block;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .hero{background:linear-gradient(135deg,#176a70,#1f4f74);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 64px;border-radius:0 0 26px 26px}
+  .hero small{opacity:.85;font-size:14px}
+  .hero h1{margin:4px 0 14px;font-size:24px}
+  .pill{display:inline-flex;gap:7px;align-items:center;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:99px;font-size:13px;border:none;color:#fff}
+  .mtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:-44px 16px 0}
+  .mt{background:#fff;border-radius:18px;padding:16px;box-shadow:0 4px 14px rgba(20,40,60,.08);min-height:126px;display:flex;flex-direction:column}
+  .mt .ic{font-size:26px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--tbg);margin-bottom:10px}
+  .mt b{font-size:16.5px}.mt small{color:var(--sub);font-size:12.5px;margin-top:3px}
+  .mt .lock{margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--sub)}.mt .lock.on{color:var(--ok)}
+  .m h2{font-size:15px;margin:22px 20px 8px;color:#56626d;display:flex;justify-content:space-between}
+  .m h2 span{font-weight:400;font-size:12.5px}
+  .list{background:#fff;margin:0 16px;border-radius:16px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid #edf0f2;font-size:15px}
+  .row:first-child{border-top:none}
+  .row .bar{width:6px;align-self:stretch;min-height:34px;border-radius:4px;background:var(--c);flex:none}
+  .row .txt{flex:1;min-width:0}
+  .row small{display:block;color:#7a8590;font-size:12.5px;margin-top:2px}
+  .row .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .row .r{color:var(--sub);font-size:12px;white-space:nowrap}
+  .list .empty{padding:14px}
+  .mview[hidden]{display:none}
+  .mnote{font-size:12.5px;color:var(--sub);margin:14px 20px;line-height:1.7}
+  nav.tab{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e3e7ea;display:flex;justify-content:space-around;padding:8px 0 calc(10px + env(safe-area-inset-bottom));z-index:5}
+  nav.tab button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:#8a949d;padding:2px 14px}
+  nav.tab button i{font-style:normal;font-size:20px}
+  nav.tab button.on{color:var(--teal);font-weight:600}
+}
+
+/* ── 雲端設定對話框 ── */
 dialog{border:none;border-radius:16px;padding:0;width:min(460px,94vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(20,30,40,.45)}
 .dlg{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 .dlg h3{margin:0;font-size:19px}
 .dlg label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--sub)}
-.dlg input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
-.row{display:flex;gap:8px;align-items:center}
-.row input{flex:1}
+.dlg input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);min-width:0}
+.dlg .rowi{display:flex;gap:8px}.dlg .rowi input{flex:1}
 .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .actions .left{margin-right:auto}
 #dlg-msg{font-size:14px;min-height:1.4em;margin:0}
@@ -49,32 +108,71 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>勤務執行系統<small>道路表、勤務申請、會勘紀錄、警衛路線，一頁進入</small></h1>
-    <button type="button" id="btn-refresh">重新整理狀態</button>
-    <button type="button" class="primary" id="btn-setup">雲端設定</button>
-  </header>
 
-  <div class="status" id="status"><i class="dot" id="status-dot"></i><span id="status-text">檢查中…</span></div>
+<!-- 電腦版 -->
+<div class="layout">
+  <aside>
+    <h1>勤務執行系統</h1>
+    <a class="on" href="#"><i>🏠</i>總覽</a>
+    <div class="sep">工具</div>
+    <div id="side-tools"></div>
+    <div class="sep">設定</div>
+    <button type="button" class="nav" data-act="setup"><i>☁️</i>雲端設定</button>
+    <div class="foot"><span class="dot" data-dot></span><span data-short></span></div>
+  </aside>
+  <main>
+    <div class="top">
+      <div><h2 data-greet></h2><p data-status></p></div>
+      <button type="button" data-act="refresh">⟳ 重新整理</button>
+    </div>
+    <div class="tiles" id="d-tiles"></div>
+    <div class="cols">
+      <div class="panel">
+        <h3>依勤務日期整理 <span>依雲端檔案內的勤務日期分組</span></h3>
+        <div id="d-dates"></div>
+      </div>
+      <div class="panel">
+        <h3>最近雲端紀錄 <span>全部工具</span></h3>
+        <div id="d-files"></div>
+      </div>
+    </div>
+    <p class="note">雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。警衛路線工作台使用自己的加密同步，請在工作台內的「設定」管理。本頁只讀取，不會修改任何工具或雲端資料。</p>
+  </main>
+</div>
 
-  <section class="grid" id="tools"></section>
-
-  <footer>
-    雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。<br>
-    警衛路線工作台使用自己的加密同步，請在工作台內的「設定」管理。<br>
-    本頁不會修改任何工具或雲端資料，只讀取狀態。
-  </footer>
-</main>
+<!-- 手機版 -->
+<div class="m">
+  <div class="hero">
+    <small data-today></small>
+    <h1>勤務執行系統</h1>
+    <button type="button" class="pill" data-act="setup"><span class="dot" data-dot></span><span data-pill></span></button>
+  </div>
+  <div class="mview" id="m-home">
+    <div class="mtiles" id="m-tiles"></div>
+    <h2>最近的勤務 <span class="muted">點檔名開啟工具</span></h2>
+    <div class="list" id="m-dates"></div>
+  </div>
+  <div class="mview" id="m-rec" hidden>
+    <h2 style="margin-top:20px">最近雲端紀錄</h2>
+    <div class="list" id="m-files"></div>
+    <p class="mnote">警衛路線工作台使用自己的加密同步，紀錄不在這裡顯示。</p>
+  </div>
+  <nav class="tab">
+    <button type="button" class="on" data-tab="m-home"><i>🏠</i>首頁</button>
+    <button type="button" data-tab="m-rec"><i>🗂️</i>紀錄</button>
+    <button type="button" data-act="refresh"><i>⟳</i>重新整理</button>
+    <button type="button" data-act="setup"><i>☁️</i>雲端</button>
+  </nav>
+</div>
 
 <dialog id="dlg">
-  <form class="dlg" method="dialog" id="dlg-form">
+  <form class="dlg" method="dialog">
     <h3>雲端設定</h3>
     <label>資料 repo<input id="in-repo" autocomplete="off" spellcheck="false" placeholder="comfort527/road-table-data"></label>
     <label>GitHub 權杖
-      <span class="row"><input id="in-token" type="password" autocomplete="off" spellcheck="false"><button type="button" id="btn-show" aria-pressed="false">顯示</button></span>
+      <span class="rowi"><input id="in-token" type="password" autocomplete="off" spellcheck="false"><button type="button" id="btn-show" aria-pressed="false">顯示</button></span>
     </label>
-    <p class="hint">權杖只存在這台裝置的瀏覽器。換裝置要重新設定一次。</p>
+    <p class="hint">權杖只存在這台裝置的瀏覽器，換裝置要重新設定一次。道路表、勤務申請、會勘紀錄會一起套用。</p>
     <p id="dlg-msg"></p>
     <div class="actions">
       <button type="button" class="left" id="btn-disconnect">中斷連線</button>
@@ -87,27 +185,36 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 <script>
 'use strict';
 const CFG_KEY = 'road-editor-cloud:v1';            // 與三個編輯器共用的雲端設定
+const CACHE_KEY = 'duty-portal-cache:v1';          // 本頁自己的快取：檔案 sha → 勤務日期、修改時間
 const DEFAULT_REPO = 'comfort527/road-table-data';
 const TOOLS = [
-  { id: 'road',   icon: '🛣️', name: '道路表',       url: '/road-table-editor/',     accent: '#176a70', unlock: 'road-editor-unlock:v1',   dir: '行程',    desc: '編排行程、道路與路線表。' },
-  { id: 'duty',   icon: '📝', name: '勤務申請',     url: '/duty-request-site/',     accent: '#1f6fb5', unlock: 'duty-editor-unlock:v1',   dir: '勤務申請', desc: '填寫並輸出勤務申請表。' },
-  { id: 'survey', icon: '📋', name: '會勘紀錄',     url: '/survey-record-site/',    accent: '#1f7a6c', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄', desc: '製作會勘紀錄表，人員資料取自雲端資料庫。' },
-  { id: 'guard',  icon: '🗺️', name: '警衛路線工作台', url: '/guard-route-workbench/', accent: '#d9822b', unlock: 'guard-route-unlock:v1',   desc: '規劃警衛路線、地圖圖層與分享。', ownSync: true }
+  { id: 'road',   icon: '🛣️', name: '道路表',       short: '道路表', url: '/road-table-editor/',     color: '#176a70', tbg: '#dcefee', unlock: 'road-editor-unlock:v1',   dir: '行程' },
+  { id: 'duty',   icon: '📝', name: '勤務申請',     short: '勤務申請', url: '/duty-request-site/',   color: '#1f6fb5', tbg: '#dde9f6', unlock: 'duty-editor-unlock:v1',   dir: '勤務申請' },
+  { id: 'survey', icon: '📋', name: '會勘紀錄',     short: '會勘', url: '/survey-record-site/',      color: '#1f7a6c', tbg: '#ddf0ea', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄' },
+  { id: 'guard',  icon: '🗺️', name: '警衛路線工作台', short: '警衛路線', url: '/guard-route-workbench/', color: '#d9822b', tbg: '#fbeadb', unlock: 'guard-route-unlock:v1' }
 ];
+const DOC_TOOLS = TOOLS.filter(t => t.dir);
+const WEEK = '日一二三四五六';
 
 const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
-let cfg = (() => { try { return JSON.parse(load(CFG_KEY)) || {}; } catch (e) { return {}; } })();
+const readJSON = k => { try { return JSON.parse(load(k)) || {}; } catch (e) { return {}; } };
+let cfg = readJSON(CFG_KEY);
+let cache = readJSON(CACHE_KEY);
 const ready = () => !!(cfg.token && cfg.repo);
 
-async function gh(path) {
+// 狀態
+const state = { conn: '', msg: '', tools: {}, files: [] };   // files: { tool, name, path, date, time }
+
+async function gh(path, raw) {
   const res = await fetch('https://api.github.com/repos/' + cfg.repo + path, {
     cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+    headers: { Authorization: 'Bearer ' + cfg.token, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
   });
-  if (res.ok) return res.json();
+  if (res.ok) return raw ? res.text() : res.json();
   const err = new Error(
     res.status === 401 ? '權杖無效或已過期，請重新設定。' :
     res.status === 404 ? '找不到資料 repo，或權杖沒有權限讀取它。' :
@@ -117,69 +224,161 @@ async function gh(path) {
   throw err;
 }
 const enc = p => p.split('/').map(encodeURIComponent).join('/');
-const fmtTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); };
+const errText = e => e instanceof TypeError ? '網路連線失敗，請確認網路。' : (e && e.message) || '讀取失敗';
 
-function setStatus(kind, text) { $('status-dot').className = 'dot ' + kind; $('status-text').textContent = text; }
-
-function render(info = {}) {
-  $('tools').innerHTML = TOOLS.map(t => {
-    const remembered = !!load(t.unlock);
-    const i = info[t.id];
-    let cloud;
-    if (t.ownSync) cloud = '<span class="badge off">工作台內自行設定</span>';
-    else if (!ready()) cloud = '<span class="badge off">尚未連線</span>';
-    else if (!i) cloud = '讀取中…';
-    else if (i.error) cloud = esc(i.error);
-    else cloud = `${i.count} 筆` + (i.latest ? `，最新：${esc(i.latest)}` : '');
-    const updated = i && i.updated ? `<div><b>最後更新</b><span>${esc(i.updated)}</span></div>` : '';
-    return `<a class="tool" href="${t.url}" style="--accent:${t.accent}">
-      <h2><i>${t.icon}</i>${esc(t.name)}</h2>
-      <p>${esc(t.desc)}</p>
-      <div class="meta">
-        <div><b>雲端紀錄</b><span>${cloud}</span></div>${updated}
-        <div><b>頁面密碼</b><span class="badge${remembered ? '' : ' off'}">${remembered ? '這台裝置已記住' : '開啟時需輸入'}</span></div>
-      </div></a>`;
-  }).join('');
+// 日期工具
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const isYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+function dateLabel(s) { const [y, m, d] = s.split('-').map(Number); const dt = new Date(y, m - 1, d); const yr = y !== new Date().getFullYear() ? y + '/' : ''; return `${yr}${pad(m)}/${pad(d)}（${WEEK[dt.getDay()]}）`; }
+function timeLabel(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const now = new Date(), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const diff = Math.round((new Date(ymd(now)) - new Date(ymd(d))) / 864e5);
+  if (diff === 0) return '今天 ' + hm;
+  if (diff === 1) return '昨天 ' + hm;
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+// 檔名退而求其次：YYYY-MM-DD，或 MMDD（取離今天最近的年份）
+function dateFromName(name) {
+  let m = name.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = name.match(/^(\d{2})(\d{2})/); if (!m) return '';
+  const now = new Date(), y = now.getFullYear();
+  const cands = [y - 1, y, y + 1].map(yy => new Date(yy, +m[1] - 1, +m[2]));
+  cands.sort((a, b) => Math.abs(a - now) - Math.abs(b - now));
+  return ymd(cands[0]);
+}
+// 從檔案內容取勤務日期：道路表／會勘 global.date，勤務申請 dutyDate
+function dateFromDoc(doc) {
+  if (!doc || typeof doc !== 'object') return '';
+  if (doc.global && isYmd(doc.global.date)) return doc.global.date;
+  if (isYmd(doc.dutyDate)) return doc.dutyDate;
+  if (isYmd(doc.date)) return doc.date;
+  return '';
 }
 
+// ── 畫面 ──
+function lockInfo(t) { const on = !!load(t.unlock); return { on, text: on ? '🔓 已記住密碼' : '🔒 需輸入密碼' }; }
+function toolSummary(t) {
+  if (!t.dir) return '工作台內自行同步';
+  if (!ready()) return '雲端未連線';
+  const s = state.tools[t.id];
+  if (!s) return '讀取中…';
+  if (s.error) return s.error;
+  return `雲端 ${s.count} 筆`;
+}
+function fileLink(f, cls = 'chip ok') {
+  const t = TOOLS.find(x => x.id === f.tool);
+  return `<a class="${cls}" href="${t.url}" title="開啟${esc(t.name)}：${esc(f.name)}">✓ ${esc(f.name)}</a>`;
+}
+function groupByDate() {
+  const map = new Map();
+  for (const f of state.files) {
+    const key = f.date || '';
+    if (!map.has(key)) map.set(key, {});
+    const g = map.get(key);
+    (g[f.tool] = g[f.tool] || []).push(f);
+  }
+  return [...map.entries()].filter(([k]) => k).sort((a, b) => b[0].localeCompare(a[0]));
+}
+
+let showAllDates = false;
+function render() {
+  const now = new Date(), h = now.getHours();
+  const greet = h < 5 ? '夜深了' : h < 11 ? '早安' : h < 14 ? '午安' : h < 18 ? '午安' : '晚安';
+  const today = `${now.getMonth() + 1} 月 ${now.getDate()} 日（${WEEK[now.getDay()]}）`;
+  $$('[data-greet]').forEach(e => e.textContent = `${greet}，${today}`);
+  $$('[data-today]').forEach(e => e.textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 星期${WEEK[now.getDay()]}`);
+  $$('[data-dot]').forEach(e => e.className = 'dot ' + state.conn);
+  const latest = state.files.filter(f => f.time).sort((a, b) => b.time.localeCompare(a.time))[0];
+  const latestText = latest ? `最近一次雲端更新：${timeLabel(latest.time)}・${TOOLS.find(t => t.id === latest.tool).name}` : '';
+  $$('[data-status]').forEach(e => e.textContent = state.conn === 'ok' ? (latestText || `已連線：${cfg.repo}`) : state.msg);
+  $$('[data-short]').forEach(e => e.textContent = state.conn === 'ok' ? `已連線 ${cfg.repo.split('/')[1] || cfg.repo}` : ready() ? (state.conn === 'bad' ? '連線失敗' : '連線中…') : '尚未連線');
+  $$('[data-pill]').forEach(e => e.textContent = state.conn === 'ok' ? (latest ? `雲端已連線・${timeLabel(latest.time)} 更新` : '雲端已連線') : state.conn === 'bad' ? '雲端連線失敗，點此設定' : ready() ? '連線中…' : '尚未連線，點此設定雲端');
+
+  // 側欄與方塊
+  $('side-tools').innerHTML = TOOLS.map(t => `<a href="${t.url}"><i>${t.icon}</i>${esc(t.name)}</a>`).join('');
+  $('d-tiles').innerHTML = TOOLS.map(t => { const l = lockInfo(t); return `<a class="tile" href="${t.url}" style="--tbg:${t.tbg}">
+    <span class="ic">${t.icon}</span><span><b>${esc(t.short === '會勘' ? t.name : t.short)}</b><small>${esc(toolSummary(t))}</small><small class="lock${l.on ? ' on' : ''}">${l.text}</small></span></a>`; }).join('');
+  $('m-tiles').innerHTML = TOOLS.map(t => { const l = lockInfo(t); return `<a class="mt" href="${t.url}" style="--tbg:${t.tbg}">
+    <span class="ic">${t.icon}</span><b>${esc(t.short === '會勘' ? t.name : t.short)}</b><small>${esc(toolSummary(t))}</small><span class="lock${l.on ? ' on' : ''}">${l.text}</span></a>`; }).join('');
+
+  // 依日期整理
+  const groups = groupByDate();
+  const emptyMsg = !ready() ? '連線雲端後，這裡會依日期列出三個工具的紀錄。' : state.conn === 'bad' ? esc(state.msg) : state.loading ? '讀取中…' : '雲端還沒有紀錄。';
+  const shown = showAllDates ? groups : groups.slice(0, 8);
+  $('d-dates').innerHTML = groups.length ? `<table><tr><th>日期</th>${DOC_TOOLS.map(t => `<th>${esc(t.name)}</th>`).join('')}</tr>` +
+    shown.map(([d, g]) => `<tr><td><b>${dateLabel(d)}</b></td>${DOC_TOOLS.map(t => `<td>${g[t.id] ? g[t.id].map(f => fileLink(f)).join(' ') : `<a class="chip miss" href="${t.url}">未建立</a>`}</td>`).join('')}</tr>`).join('') + '</table>' +
+    (groups.length > 8 ? `<button type="button" class="more" data-act="more">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button>` : '')
+    : `<div class="empty">${emptyMsg}</div>`;
+  $('m-dates').innerHTML = groups.length ? groups.slice(0, showAllDates ? groups.length : 6).map(([d, g]) => {
+    const have = DOC_TOOLS.filter(t => g[t.id]), all = have.length === DOC_TOOLS.length;
+    const sum = all ? '三份都已建立' : '缺：' + DOC_TOOLS.filter(t => !g[t.id]).map(t => t.name).join('、');
+    return `<div class="row" style="--c:${all ? '#176a70' : '#d9a441'}"><i class="bar"></i><div class="txt">${dateLabel(d)}<small>${esc(sum)}</small>
+      <div class="links">${have.flatMap(t => g[t.id].map(f => fileLink(f))).join('')}</div></div></div>`;
+  }).join('') + (groups.length > 6 ? `<div class="row"><button type="button" class="more" data-act="more" style="margin:0">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button></div>` : '')
+    : `<div class="empty">${emptyMsg}</div>`;
+
+  // 最近雲端紀錄
+  const recent = state.files.slice().sort((a, b) => (b.time || '').localeCompare(a.time || '') || (b.date || '').localeCompare(a.date || '')).slice(0, 10);
+  const fileRow = f => { const t = TOOLS.find(x => x.id === f.tool); return `<a class="file" href="${t.url}"><span><span class="tag" style="background:${t.color}">${esc(t.short)}</span>${esc(f.name)}</span><small>${esc(f.time ? timeLabel(f.time) : '')}</small></a>`; };
+  $('d-files').innerHTML = recent.length ? recent.map(fileRow).join('') : `<div class="empty">${emptyMsg}</div>`;
+  $('m-files').innerHTML = recent.length ? recent.map(f => { const t = TOOLS.find(x => x.id === f.tool); return `<a class="row" href="${t.url}" style="--c:${t.color}"><i class="bar"></i><div class="txt">${esc(f.name)}<small>${esc(t.name)}${f.date ? '・勤務日 ' + dateLabel(f.date) : ''}</small></div><span class="r">${esc(f.time ? timeLabel(f.time) : '')}</span></a>`; }).join('') : `<div class="empty">${emptyMsg}</div>`;
+}
+
+// ── 讀取雲端 ──
 let busy = false;
 async function refresh() {
   if (busy) return;
-  if (!ready()) { setStatus('', '尚未連線雲端。按右上「雲端設定」輸入 GitHub 權杖，三個工具會一起套用。'); render(); return; }
-  busy = true; $('btn-refresh').disabled = true;
-  setStatus('warn', `連線中：${cfg.repo}…`);
-  const info = {};
-  render(info);
+  state.tools = {}; state.files = [];
+  if (!ready()) { state.conn = ''; state.msg = '尚未連線雲端。按「雲端設定」輸入 GitHub 權杖，三個工具會一起套用。'; render(); return; }
+  busy = true; state.loading = true; $$('[data-act="refresh"]').forEach(b => b.disabled = true);
+  state.conn = 'warn'; state.msg = `連線中：${cfg.repo}…`; render();
   try {
-    await gh('');   // 先確認 repo 與權杖可用
-    setStatus('ok', `已連線：${cfg.repo}`);
-    await Promise.all(TOOLS.filter(t => t.dir).map(async t => {
+    await gh('');
+    state.conn = 'ok'; state.msg = `已連線：${cfg.repo}`; render();
+    const seen = {};
+    await Promise.all(DOC_TOOLS.map(async t => {
       try {
         let items = [];
         try { items = await gh('/contents/' + enc(t.dir)); } catch (e) { if (e.status !== 404) throw e; }
-        const files = (Array.isArray(items) ? items : []).filter(f => f.type === 'file' && /\.json$/i.test(f.name))
-          .sort((a, b) => b.name.localeCompare(a.name, 'zh-Hant'));
-        const commits = files.length ? await gh('/commits?per_page=1&path=' + encodeURIComponent(t.dir)).catch(() => []) : [];
-        const c = commits[0];
-        info[t.id] = { count: files.length, latest: files[0] ? files[0].name.replace(/\.json$/i, '') : '', updated: c ? fmtTime(c.commit.committer.date) : '' };
-      } catch (e) { info[t.id] = { error: e.message || '讀取失敗' }; }
-      render(info);
+        const files = (Array.isArray(items) ? items : []).filter(f => f.type === 'file' && /\.json$/i.test(f.name));
+        state.tools[t.id] = { count: files.length };
+        render();
+        // 每個檔案只在內容變動（sha 改變）時才重新讀取，其餘用快取
+        await Promise.all(files.map(async f => {
+          seen[f.sha] = 1;
+          let c = cache[f.sha];
+          if (!c) {
+            c = {};
+            try { c.date = dateFromDoc(JSON.parse(await gh('/contents/' + enc(f.path), true))); } catch (e) { if (e.status === 401) throw e; }
+            try { const cm = await gh('/commits?per_page=1&path=' + encodeURIComponent(f.path)); c.time = cm[0] ? cm[0].commit.committer.date : ''; } catch (e) { if (e.status === 401) throw e; }
+            cache[f.sha] = c;
+          }
+          state.files.push({ tool: t.id, name: f.name.replace(/\.json$/i, ''), path: f.path, date: c.date || dateFromName(f.name), time: c.time || '' });
+        }));
+      } catch (e) { state.tools[t.id] = { error: errText(e) }; }
+      render();
     }));
+    for (const k of Object.keys(cache)) if (!seen[k]) delete cache[k];   // 清掉已不存在的檔案
+    store(CACHE_KEY, JSON.stringify(cache));
   } catch (e) {
-    setStatus('bad', e instanceof TypeError ? '網路連線失敗，請確認網路。' : e.message);
-    render({});
-  } finally { busy = false; $('btn-refresh').disabled = false; }
+    state.conn = 'bad'; state.msg = errText(e);
+  } finally {
+    busy = false; state.loading = false; $$('[data-act="refresh"]').forEach(b => b.disabled = false);
+    render();
+  }
 }
 
-// ── 雲端設定（寫入與三個編輯器相同的格式：{ ...舊設定, token, repo }）──
+// ── 雲端設定（與三個編輯器相同格式：{ ...舊設定, token, repo }；中斷連線只留 repo）──
 const dlg = $('dlg');
 const dlgMsg = (t, bad) => { $('dlg-msg').textContent = t; $('dlg-msg').style.color = bad ? 'var(--bad)' : ''; };
-$('btn-setup').onclick = () => {
+function openSetup() {
   $('in-repo').value = cfg.repo || DEFAULT_REPO;
   $('in-token').value = cfg.token || '';
   dlgMsg(ready() ? `目前已連線：${cfg.repo}` : '尚未連線。');
   dlg.showModal();
-};
+}
 $('btn-close').onclick = () => dlg.close();
 $('btn-show').onclick = e => { const show = $('in-token').type === 'password'; $('in-token').type = show ? 'text' : 'password'; e.target.textContent = show ? '隱藏' : '顯示'; e.target.setAttribute('aria-pressed', show); };
 $('btn-connect').onclick = async () => {
@@ -191,7 +390,7 @@ $('btn-connect').onclick = async () => {
   cfg = { ...previous, token, repo };
   $('btn-connect').disabled = true; dlgMsg('驗證中…');
   try { await gh(''); }
-  catch (e) { cfg = previous; $('btn-connect').disabled = false; return dlgMsg(e instanceof TypeError ? '網路連線失敗，請確認網路。' : e.message, true); }
+  catch (e) { cfg = previous; $('btn-connect').disabled = false; return dlgMsg(errText(e), true); }
   store(CFG_KEY, JSON.stringify(cfg));
   $('btn-connect').disabled = false;
   dlg.close();
@@ -204,9 +403,20 @@ $('btn-disconnect').onclick = () => {
   dlgMsg('已中斷連線，這台裝置不再保存權杖（三個工具一起生效）。');
   refresh();
 };
-$('btn-refresh').onclick = refresh;
-window.addEventListener('storage', e => { if (e.key === CFG_KEY) { try { cfg = JSON.parse(e.newValue) || {}; } catch (_) { cfg = {}; } refresh(); } });
-window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
+  if (b.dataset.act === 'setup') openSetup();
+  else if (b.dataset.act === 'refresh') refresh();
+  else if (b.dataset.act === 'more') { showAllDates = !showAllDates; render(); }
+  else if (b.dataset.tab) {
+    $$('.mview').forEach(v => v.hidden = v.id !== b.dataset.tab);
+    $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+    window.scrollTo(0, 0);
+  }
+});
+window.addEventListener('storage', e => { if (e.key === CFG_KEY) { cfg = readJSON(CFG_KEY); refresh(); } });
+window.addEventListener('pageshow', e => { if (e.persisted) { cfg = readJSON(CFG_KEY); refresh(); } });
 
 render();
 refresh();
