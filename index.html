@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#16343a">
+<link rel="icon" type="image/png" href="assets/icon-road.png">
+<link rel="apple-touch-icon" href="assets/icon-road.png">
+<link rel="preload" as="image" href="assets/hero.jpg" media="(min-width:861px)">
 <title>勤務執行系統</title>
 <style>
 :root{--ink:#1f2d3a;--sub:#66727e;--line:#e1e6ea;--bg:#f4f6f8;--teal:#176a70;--side:#16343a;--ok:#23764d;--okbg:#dcf1e7;--bad:#ad3d40;--warn:#c27a1e;font-family:"Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans CJK TC",sans-serif;color:var(--ink);background:var(--bg)}
@@ -32,16 +35,19 @@ aside h1{color:#fff;font-size:20px;margin:0 8px 22px;letter-spacing:.06em}
 aside a,aside button.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:15px;border:none;background:none;color:inherit;width:100%;text-align:left}
 aside a:hover,aside button.nav:hover{background:#204349}
 aside .on{background:#24525a;color:#fff}
-aside i{font-style:normal;width:22px;text-align:center}
+aside i{font-style:normal;width:24px;text-align:center}
+aside .si{width:24px;height:24px;flex:none}
 aside .sep{font-size:12px;color:#7fa3a3;margin:16px 12px 4px}
 aside .foot{margin-top:auto;font-size:13px;padding:12px;border-top:1px solid #2c5157;display:flex;gap:8px;align-items:center;word-break:break-all}
 main{flex:1;min-width:0;padding:26px 30px 40px}
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
-.top h2{margin:0;font-size:24px}.top p{margin:4px 0 0;color:var(--sub);font-size:14px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;min-height:190px;padding:26px 28px;border-radius:18px;color:#fff;background:#0e3a48 url(assets/hero.jpg) right 38% / cover no-repeat;box-shadow:0 6px 20px rgba(14,58,72,.18)}
+.top h2{margin:0;font-size:28px;text-shadow:0 1px 6px rgba(0,0,0,.3)}.top p{margin:6px 0 0;color:#d6e8ea;font-size:14px}
+.top button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;backdrop-filter:blur(4px)}
+.top button:hover{background:rgba(255,255,255,.24);border-color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
 .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;transition:box-shadow .15s,transform .15s}
 .tile:hover{box-shadow:0 6px 16px rgba(20,40,60,.1);transform:translateY(-2px)}
-.tile .ic{font-size:22px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--tbg);flex:none}
+.tile .ic{width:52px;height:52px;flex:none}
 .tile b{display:block;font-size:16px}
 .tile small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}
 .tile .lock{color:var(--sub)}.tile .lock.on{color:var(--ok)}
@@ -65,13 +71,13 @@ th:first-child,td:first-child{width:110px}
 @media (max-width:860px){
   .layout{display:none}
   .m{display:block;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-  .hero{background:linear-gradient(135deg,#176a70,#1f4f74);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 64px;border-radius:0 0 26px 26px}
+  .hero{background:linear-gradient(90deg,rgba(11,46,58,.55),rgba(11,46,58,0) 70%),#0e3a48 url(assets/hero-m.jpg) 72% 40% / cover no-repeat;color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 64px;border-radius:0 0 26px 26px}
   .hero small{opacity:.85;font-size:14px}
   .hero h1{margin:4px 0 14px;font-size:24px}
   .pill{display:inline-flex;gap:7px;align-items:center;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:99px;font-size:13px;border:none;color:#fff}
   .mtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:-44px 16px 0}
   .mt{background:#fff;border-radius:18px;padding:16px;box-shadow:0 4px 14px rgba(20,40,60,.08);min-height:126px;display:flex;flex-direction:column}
-  .mt .ic{font-size:26px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--tbg);margin-bottom:10px}
+  .mt .ic{width:56px;height:56px;margin-bottom:10px}
   .mt b{font-size:16.5px}.mt small{color:var(--sub);font-size:12.5px;margin-top:3px}
   .mt .lock{margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--sub)}.mt .lock.on{color:var(--ok)}
   .m h2{font-size:15px;margin:22px 20px 8px;color:#56626d;display:flex;justify-content:space-between}
@@ -188,10 +194,10 @@ const CFG_KEY = 'road-editor-cloud:v1';            // 與三個編輯器共用�
 const CACHE_KEY = 'duty-portal-cache:v1';          // 本頁自己的快取：檔案 sha → 勤務日期、修改時間
 const DEFAULT_REPO = 'comfort527/road-table-data';
 const TOOLS = [
-  { id: 'road',   icon: '🛣️', name: '道路表',       short: '道路表', url: '/road-table-editor/',     color: '#176a70', tbg: '#dcefee', unlock: 'road-editor-unlock:v1',   dir: '行程' },
-  { id: 'duty',   icon: '📝', name: '勤務申請',     short: '勤務申請', url: '/duty-request-site/',   color: '#1f6fb5', tbg: '#dde9f6', unlock: 'duty-editor-unlock:v1',   dir: '勤務申請' },
-  { id: 'survey', icon: '📋', name: '會勘紀錄',     short: '會勘', url: '/survey-record-site/',      color: '#1f7a6c', tbg: '#ddf0ea', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄' },
-  { id: 'guard',  icon: '🗺️', name: '警衛路線工作台', short: '警衛路線', url: '/guard-route-workbench/', color: '#d9822b', tbg: '#fbeadb', unlock: 'guard-route-unlock:v1' }
+  { id: 'road', img: 'assets/icon-road.png',   icon: '🛣️', name: '道路表',       short: '道路表', url: '/road-table-editor/',     color: '#176a70', tbg: '#dcefee', unlock: 'road-editor-unlock:v1',   dir: '行程' },
+  { id: 'duty', img: 'assets/icon-duty.png',   icon: '📝', name: '勤務申請',     short: '勤務申請', url: '/duty-request-site/',   color: '#1f6fb5', tbg: '#dde9f6', unlock: 'duty-editor-unlock:v1',   dir: '勤務申請' },
+  { id: 'survey', img: 'assets/icon-survey.png', icon: '📋', name: '會勘紀錄',     short: '會勘', url: '/survey-record-site/',      color: '#1f7a6c', tbg: '#ddf0ea', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄' },
+  { id: 'guard', img: 'assets/icon-guard.png',  icon: '🗺️', name: '警衛路線工作台', short: '警衛路線', url: '/guard-route-workbench/', color: '#d9822b', tbg: '#fbeadb', unlock: 'guard-route-unlock:v1' }
 ];
 const DOC_TOOLS = TOOLS.filter(t => t.dir);
 const WEEK = '日一二三四五六';
@@ -297,11 +303,11 @@ function render() {
   $$('[data-pill]').forEach(e => e.textContent = state.conn === 'ok' ? (latest ? `雲端已連線・${timeLabel(latest.time)} 更新` : '雲端已連線') : state.conn === 'bad' ? '雲端連線失敗，點此設定' : ready() ? '連線中…' : '尚未連線，點此設定雲端');
 
   // 側欄與方塊
-  $('side-tools').innerHTML = TOOLS.map(t => `<a href="${t.url}"><i>${t.icon}</i>${esc(t.name)}</a>`).join('');
+  $('side-tools').innerHTML = TOOLS.map(t => `<a href="${t.url}"><img class="si" src="${t.img}" alt="">${esc(t.name)}</a>`).join('');
   $('d-tiles').innerHTML = TOOLS.map(t => { const l = lockInfo(t); return `<a class="tile" href="${t.url}" style="--tbg:${t.tbg}">
-    <span class="ic">${t.icon}</span><span><b>${esc(t.short === '會勘' ? t.name : t.short)}</b><small>${esc(toolSummary(t))}</small><small class="lock${l.on ? ' on' : ''}">${l.text}</small></span></a>`; }).join('');
+    <img class="ic" src="${t.img}" alt=""><span><b>${esc(t.short === '會勘' ? t.name : t.short)}</b><small>${esc(toolSummary(t))}</small><small class="lock${l.on ? ' on' : ''}">${l.text}</small></span></a>`; }).join('');
   $('m-tiles').innerHTML = TOOLS.map(t => { const l = lockInfo(t); return `<a class="mt" href="${t.url}" style="--tbg:${t.tbg}">
-    <span class="ic">${t.icon}</span><b>${esc(t.short === '會勘' ? t.name : t.short)}</b><small>${esc(toolSummary(t))}</small><span class="lock${l.on ? ' on' : ''}">${l.text}</span></a>`; }).join('');
+    <img class="ic" src="${t.img}" alt=""><b>${esc(t.short === '會勘' ? t.name : t.short)}</b><small>${esc(toolSummary(t))}</small><span class="lock${l.on ? ' on' : ''}">${l.text}</span></a>`; }).join('');
 
   // 依日期整理
   const groups = groupByDate();
