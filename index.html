@@ -127,7 +127,16 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 #dlg-msg,#v-msg{font-size:14px;min-height:1.4em;margin:0}
 .vsec{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .vsec h4{margin:0;font-size:15.5px}
-#dlg-vault .dlg,#dlg-repw .dlg{max-height:88vh;overflow:auto}
+#dlg-vault .dlg,#dlg-repw .dlg,#dlg-exp .dlg{max-height:88vh;overflow:auto}
+.expb{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}.expb[hidden]{display:none}
+.expb button{display:block;width:100%;text-align:left;border-radius:12px;padding:10px 14px;font-size:14.5px;line-height:1.5}
+.expb .warn{background:#fff6e6;border-color:#f0d3a0;color:#7a4c0c}.expb .bad{background:#fdecec;border-color:#efbcbd;color:var(--bad)}
+.m .expb{margin:12px 16px 0}
+.exrow{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.exrow .exhd{display:flex;justify-content:space-between;align-items:center;gap:10px}.exrow b{font-size:15px}
+.exrow .st{font-size:13px;white-space:nowrap}.exrow .st.ok{color:var(--ok)}.exrow .st.warn{color:var(--warn)}.exrow .st.bad{color:var(--bad)}
+.exrow input[type=date]{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;max-width:180px}
+.exrow details{font-size:13.5px;color:var(--sub)}.exrow details ol{margin:6px 0 0;padding-left:1.3em;line-height:1.8}.exrow summary{cursor:pointer;color:var(--teal)}
 #rp-list{margin:0;padding-left:1.3em;font-size:14px;line-height:1.9}#rp-list .ok{color:var(--ok)}#rp-list .bad{color:var(--bad)}
 .vlist{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;font-size:14px}
 .vlist label{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
@@ -150,6 +159,7 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
     <button type="button" class="nav" data-act="setup"><i>☁️</i>雲端設定</button>
     <button type="button" class="nav" data-act="vault"><i>🔑</i>主密碼登入</button>
     <button type="button" class="nav" data-act="repw"><i>🔁</i>更換開啟密碼</button>
+    <button type="button" class="nav" data-act="exp"><i>⏰</i>到期提醒</button>
     <button type="button" class="nav" data-act="install" hidden><i>⬇</i>安裝成 App</button>
     <div class="foot"><span class="dot" data-dot></span><span data-short></span></div>
   </aside>
@@ -158,6 +168,7 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
       <div><h2 data-greet></h2><p data-status></p></div>
       <div class="top-btns"><button type="button" class="install" data-act="install" hidden>⬇ 安裝成 App</button><button type="button" data-act="refresh">⟳ 重新整理</button></div>
     </div>
+    <div class="expb" data-exp hidden></div>
     <div class="tiles" id="d-tiles"></div>
     <div class="cols">
       <div class="panel">
@@ -182,6 +193,7 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
     <button type="button" class="pill" data-act="setup"><span class="dot" data-dot></span><span data-pill></span></button>
   </div>
   <div class="mview" id="m-home">
+    <div class="expb" data-exp hidden></div>
     <div class="mtiles" id="m-tiles"></div>
     <h2>最近的勤務 <span class="muted">點檔名開啟工具</span></h2>
     <div class="list" id="m-dates"></div>
@@ -211,6 +223,7 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
     <div class="actions">
       <button type="button" class="left" id="btn-disconnect">中斷連線</button>
       <button type="button" data-act="vault">🔑 主密碼登入</button>
+      <button type="button" data-act="exp">⏰ 到期提醒</button>
       <button type="button" id="btn-close">關閉</button>
       <button type="button" class="primary" id="btn-connect">連線</button>
     </div>
@@ -262,6 +275,15 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
   </form>
 </dialog>
 
+<dialog id="dlg-exp">
+  <form class="dlg" method="dialog">
+    <h3>金鑰、權杖到期提醒</h3>
+    <p class="hint">快到期（剩 14 天內）時，入口頁上方會出現提醒；剩 3 天以內或已過期會變紅色。請填上每把金鑰建立時設定的到期日（在 GitHub 等網站的金鑰清單上看得到，沒有期限就留空）。GitHub 權杖失效時入口頁會自動發現並提醒。日期會跟著「主密碼登入」保險箱一起保存。</p>
+    <div id="exp-list"></div>
+    <div class="actions"><button type="submit" class="primary">完成</button></div>
+  </form>
+</dialog>
+
 <dialog id="dlg-install">
   <form class="dlg" method="dialog">
     <h3>安裝成 App</h3>
@@ -304,6 +326,7 @@ async function gh(path, raw) {
     cache: 'no-store',
     headers: { Authorization: 'Bearer ' + cfg.token, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
   });
+  noteTokenExpiry(res);
   if (res.ok) return raw ? res.text() : res.json();
   const err = new Error(
     res.status === 401 ? '權杖無效或已過期，請重新設定。' :
@@ -495,6 +518,98 @@ $('btn-disconnect').onclick = () => {
   refresh();
 };
 
+// ── 金鑰、權杖到期提醒 ──
+// GitHub 權杖：401 自動標示已失效；到期日由使用者填（瀏覽器讀不到 github-authentication-token-expiration 標頭，GitHub 沒有開放；若日後開放會自動採用）。
+// 其他金鑰：使用者手動填到期日。存在 duty-portal-expiry:v1（{ github, githubBad, manual:{ id: 'YYYY-MM-DD' } }），也會存進保險箱。
+const EXP_KEY = 'duty-portal-expiry:v1';
+const PAT_URL = 'https://github.com/settings/personal-access-tokens';
+const EXP_ITEMS = [
+  { id: 'github', name: 'GitHub 權杖（雲端存檔）', steps: [
+    `到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a>，找到這把權杖按「Regenerate token」（權限會保留），到期日選 90 天。`,
+    '複製新權杖，回入口頁按「雲端設定」，貼上後按「連線」。道路表、勤務申請、會勘紀錄會一起換好。',
+    '按「主密碼登入」→「加密並存到網站」重新存一次保險箱，其他電腦才會拿到新權杖。'] },
+  { id: 'guardsync', name: '警衛路線同步權杖', steps: [
+    `同樣到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a> 重新產生（只需要 guard-route-data 的 Contents 讀寫）。`,
+    '打開警衛路線工作台 →「設定」→「雲端同步」，貼上新權杖。',
+    '回入口頁重新存一次保險箱。'] },
+  { id: 'ai', name: '道路表 AI 金鑰（Anthropic）', steps: [
+    '到 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a> 建立新金鑰，再刪掉舊的。',
+    '打開道路表 →「AI 助手」→ 設定，貼上新金鑰。',
+    '回入口頁重新存一次保險箱。'] },
+  { id: 'tdx', name: 'TDX 交通資料金鑰', steps: [
+    '到 <a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener">TDX 運輸資料流通服務</a> 會員中心重新產生 Client Secret。',
+    '打開警衛路線工作台的設定，貼上新的 Client ID／Secret（道路表會一起套用）。',
+    '回入口頁重新存一次保險箱。'] },
+  { id: 'maps', name: 'Google 地圖金鑰', steps: [
+    '到 <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud 憑證</a> 建立新金鑰，設定「網站限制」只允許 comfort527.github.io，再刪掉舊金鑰。',
+    '打開警衛路線工作台的設定貼上新金鑰，再按「部署到網站（加密）」。'] },
+  { id: 'worker', name: 'Cloudflare 管理密鑰（即時位置、短連結）', steps: [
+    '到 Cloudflare 的 Worker →「Settings」→「Variables and Secrets」，把 ADMIN_KEY 換成新的長隨機字串。',
+    '打開警衛路線工作台的設定，貼上新的管理密鑰。',
+    '回入口頁重新存一次保險箱。'] }
+];
+const expData = () => { const d = readJSON(EXP_KEY); d.manual = d.manual || {}; return d; };
+const expSave = d => store(EXP_KEY, JSON.stringify(d));
+// GitHub 回傳格式例如 "2026-03-01 10:20:30 UTC" 或 "2026-03-01 10:20:30 +0800"
+function parseGhDate(h) {
+  const m = String(h).trim().match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})\s*(UTC|Z|[+-]\d{2}:?\d{2})?$/);
+  if (!m) return null;
+  let tz = m[3] || 'Z'; if (tz === 'UTC') tz = 'Z'; else if (/^[+-]\d{4}$/.test(tz)) tz = tz.slice(0, 3) + ':' + tz.slice(3);
+  const d = new Date(`${m[1]}T${m[2]}${tz}`);
+  return isNaN(d) ? null : d.toISOString();
+}
+function noteTokenExpiry(res) {
+  try {
+    const d = expData(); let changed = false;
+    if (res.status === 401) { if (!d.githubBad) { d.githubBad = true; changed = true; } }
+    else if (res.ok) {
+      if (d.githubBad) { d.githubBad = false; changed = true; }
+      const h = res.headers.get('github-authentication-token-expiration');
+      const iso = h ? parseGhDate(h) : '';
+      if (iso !== null && (d.github || '') !== iso) { d.github = iso; changed = true; }
+    }
+    if (changed) { expSave(d); setTimeout(renderExp, 0); }
+  } catch (e) {}
+}
+// 回傳 { days, level: ok|warn|bad|none, text }
+function expState(it, d = expData()) {
+  if (it.id === 'github') {
+    if (!ready()) return { days: null, level: 'none', text: '尚未連線' };
+    if (d.githubBad) return { days: -1, level: 'bad', text: '已失效或過期' };
+  }
+  const v = it.id === 'github' ? (d.github || d.manual.github) : d.manual[it.id];
+  if (!v) return { days: null, level: 'none', text: '未設定到期日' };
+  const end = new Date(/T/.test(v) ? v : v + 'T23:59:59');
+  const now = new Date(), sod = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const days = end < now ? -1 : Math.round((sod(end) - sod(now)) / 864e5);   // 以日曆天計算：今天到期＝剩 0 天
+  const date = `${end.getFullYear()}/${end.getMonth() + 1}/${end.getDate()}`;
+  if (days < 0) return { days, level: 'bad', text: `已在 ${date} 過期` };
+  if (days <= 3) return { days, level: 'bad', text: days ? `剩 ${days} 天（${date} 到期）` : `今天（${date}）到期` };
+  if (days <= 14) return { days, level: 'warn', text: `剩 ${days} 天（${date} 到期）` };
+  return { days, level: 'ok', text: `${date} 到期` };
+}
+function renderExp() {
+  const d = expData();
+  const alerts = EXP_ITEMS.map(it => ({ it, s: expState(it, d) })).filter(x => x.s.level === 'warn' || x.s.level === 'bad').sort((a, b) => a.s.days - b.s.days);
+  const html = alerts.map(({ it, s }) => `<button type="button" class="${s.level}" data-act="exp">${s.level === 'bad' ? '⛔' : '⚠️'} ${esc(it.name)}：${esc(s.text)}，點這裡看更換步驟</button>`).join('');
+  $$('[data-exp]').forEach(e => { e.innerHTML = html; e.hidden = !html; });
+}
+function openExp() {
+  const d = expData();
+  $('exp-list').innerHTML = EXP_ITEMS.map(it => { const s = expState(it, d); return `<div class="exrow">
+    <div class="exhd"><b>${esc(it.name)}</b><span class="st ${s.level}">${esc(s.text)}</span></div>
+    ${it.auto ? '' : `<label style="flex-direction:row;align-items:center;gap:8px">到期日 <input type="date" data-exp-date="${it.id}" value="${esc(d.manual[it.id] || '')}"></label>`}
+    <details${s.level === 'warn' || s.level === 'bad' ? ' open' : ''}><summary>更換步驟</summary><ol>${it.steps.map(x => `<li>${x}</li>`).join('')}</ol></details></div>`; }).join('');
+  $('dlg-exp').showModal();
+}
+document.addEventListener('change', e => {
+  const id = e.target.dataset && e.target.dataset.expDate; if (!id) return;
+  const d = expData(); if (e.target.value) d.manual[id] = e.target.value; else delete d.manual[id];
+  expSave(d); renderExp();
+  const it = EXP_ITEMS.find(x => x.id === id), s = expState(it, d), st = e.target.closest('.exrow').querySelector('.st');
+  st.className = 'st ' + s.level; st.textContent = s.text;
+});
+
 // ── 主密碼保險箱 ──
 // 把這台裝置上各工具的權杖、金鑰、記住的開啟密碼（localStorage）打包，用主密碼加密成 /vault.json 放在本網站。
 // 加密：PBKDF2-SHA256（次數記在檔案裡，預設 1,200,000）→ AES-256-GCM。主密碼不存任何地方；網站上只有亂碼。
@@ -507,7 +622,8 @@ const KNOWN = {
   'road-editor-unlock:v1': '道路表：記住的開啟密碼',
   'duty-editor-unlock:v1': '勤務申請：記住的開啟密碼',
   'survey-editor-unlock:v1': '會勘紀錄：記住的開啟密碼',
-  'guard-route-unlock:v1': '警衛路線：記住的開啟密碼'
+  'guard-route-unlock:v1': '警衛路線：記住的開啟密碼',
+  'duty-portal-expiry:v1': '到期提醒日期'
 };
 // 其他看起來像登入資料的項目（例如警衛路線的同步設定），名稱符合才列出，由使用者勾選
 const LOOKS_SECRET = /token|secret|apikey|api-key|api_key|password|passwd|pwd|unlock|auth|sync|cloud|worker|admin|key$|key:|tdx/i;
@@ -737,6 +853,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
   if (b.dataset.act === 'setup') openSetup();
   else if (b.dataset.act === 'repw') openRepw();
+  else if (b.dataset.act === 'exp') { if (dlg.open) dlg.close(); openExp(); }
   else if (b.dataset.act === 'vault') { if (dlg.open) dlg.close(); openVault(); }
   else if (b.dataset.act === 'install') doInstall();
   else if (b.dataset.act === 'refresh') { refresh(); refreshGuard(); }
@@ -805,6 +922,7 @@ async function doInstall() {
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
 
 render();
+renderExp();
 syncInstall();
 refresh();
 refreshGuard();
