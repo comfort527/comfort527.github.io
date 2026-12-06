@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#16343a">
-<link rel="icon" type="image/png" href="assets/icon-road.png">
-<link rel="apple-touch-icon" href="assets/icon-road.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/assets/favicon-64.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="勤務系統">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" as="image" href="assets/hero.jpg" media="(min-width:861px)">
 <title>勤務執行系統</title>
 <style>
@@ -43,6 +48,8 @@ main{flex:1;min-width:0;padding:26px 30px 40px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;min-height:190px;padding:26px 28px;border-radius:18px;color:#fff;background:#0e3a48 url(assets/hero.jpg) right 38% / cover no-repeat;box-shadow:0 6px 20px rgba(14,58,72,.18)}
 .top h2{margin:0;font-size:28px;text-shadow:0 1px 6px rgba(0,0,0,.3)}.top p{margin:6px 0 0;color:#d6e8ea;font-size:14px}
 .top button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;backdrop-filter:blur(4px)}
+.top-btns{display:flex;gap:8px}
+.top button.install{background:#fff;color:#16343a;border-color:#fff;font-weight:600}
 .top button:hover{background:rgba(255,255,255,.24);border-color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
 .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;transition:box-shadow .15s,transform .15s}
@@ -72,6 +79,8 @@ th:first-child,td:first-child{width:110px}
   .layout{display:none}
   .m{display:block;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   .hero{background:linear-gradient(90deg,rgba(11,46,58,.55),rgba(11,46,58,0) 70%),#0e3a48 url(assets/hero-m.jpg) 72% 40% / cover no-repeat;color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 64px;border-radius:0 0 26px 26px}
+  .hero{position:relative}
+  .hero-install{position:absolute;right:16px;top:calc(18px + env(safe-area-inset-top));background:#fff;color:#16343a;font-weight:600}
   .hero small{opacity:.85;font-size:14px}
   .hero h1{margin:4px 0 14px;font-size:24px}
   .pill{display:inline-flex;gap:7px;align-items:center;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:99px;font-size:13px;border:none;color:#fff}
@@ -100,6 +109,9 @@ th:first-child,td:first-child{width:110px}
 }
 
 /* ── 雲端設定對話框 ── */
+[data-act][hidden]{display:none!important}
+.steps{margin:0;padding-left:1.3em;line-height:1.9;font-size:15px}
+.steps b{color:var(--teal)}
 dialog{border:none;border-radius:16px;padding:0;width:min(460px,94vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(20,30,40,.45)}
 .dlg{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
@@ -124,12 +136,13 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
     <div id="side-tools"></div>
     <div class="sep">設定</div>
     <button type="button" class="nav" data-act="setup"><i>☁️</i>雲端設定</button>
+    <button type="button" class="nav" data-act="install" hidden><i>⬇</i>安裝成 App</button>
     <div class="foot"><span class="dot" data-dot></span><span data-short></span></div>
   </aside>
   <main>
     <div class="top">
       <div><h2 data-greet></h2><p data-status></p></div>
-      <button type="button" data-act="refresh">⟳ 重新整理</button>
+      <div class="top-btns"><button type="button" class="install" data-act="install" hidden>⬇ 安裝成 App</button><button type="button" data-act="refresh">⟳ 重新整理</button></div>
     </div>
     <div class="tiles" id="d-tiles"></div>
     <div class="cols">
@@ -149,6 +162,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 <!-- 手機版 -->
 <div class="m">
   <div class="hero">
+    <button type="button" class="pill hero-install" data-act="install" hidden>⬇ 安裝 App</button>
     <small data-today></small>
     <h1>勤務執行系統</h1>
     <button type="button" class="pill" data-act="setup"><span class="dot" data-dot></span><span data-pill></span></button>
@@ -185,6 +199,15 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
       <button type="button" id="btn-close">關閉</button>
       <button type="button" class="primary" id="btn-connect">連線</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-install">
+  <form class="dlg" method="dialog">
+    <h3>安裝成 App</h3>
+    <ol class="steps" id="install-steps"></ol>
+    <p class="hint">裝好後從主畫面或桌面的「勤務系統」圖示打開，四個工具都在同一個 App 視窗裡切換。各工具原本的網址照常可用。</p>
+    <div class="actions"><button type="submit" class="primary">知道了</button></div>
   </form>
 </dialog>
 
@@ -413,6 +436,7 @@ $('btn-disconnect').onclick = () => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
   if (b.dataset.act === 'setup') openSetup();
+  else if (b.dataset.act === 'install') doInstall();
   else if (b.dataset.act === 'refresh') refresh();
   else if (b.dataset.act === 'more') { showAllDates = !showAllDates; render(); }
   else if (b.dataset.tab) {
@@ -424,7 +448,30 @@ document.addEventListener('click', e => {
 window.addEventListener('storage', e => { if (e.key === CFG_KEY) { cfg = readJSON(CFG_KEY); refresh(); } });
 window.addEventListener('pageshow', e => { if (e.persisted) { cfg = readJSON(CFG_KEY); refresh(); } });
 
+// ── 安裝成 App（PWA）──
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMacSafari = !isIOS && /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvt = null;
+function syncInstall() {
+  const show = !isStandalone() && (installEvt || isIOS || isMacSafari);
+  $$('[data-act="install"]').forEach(b => b.hidden = !show);
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; syncInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; syncInstall(); });
+async function doInstall() {
+  if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; syncInstall(); return; }
+  $('install-steps').innerHTML = isIOS
+    ? (/CriOS|FxiOS|EdgiOS/.test(ua) ? '<li>請先改用 <b>Safari</b> 打開這個網址：comfort527.github.io</li>' : '') +
+      '<li>點下方（iPad 在右上）的 <b>分享</b> 按鈕 <span aria-hidden="true">⬆︎</span></li><li>往下找到並點 <b>加入主畫面</b></li><li>名稱保留「勤務系統」，點 <b>新增</b></li>'
+    : '<li>在 Safari 上方選單點 <b>檔案</b></li><li>選 <b>加入 Dock</b></li><li>點 <b>加入</b></li>';
+  $('dlg-install').showModal();
+}
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+
 render();
+syncInstall();
 refresh();
 </script>
 </body>
