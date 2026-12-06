@@ -137,7 +137,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 .exrow .st{font-size:13px;white-space:nowrap}.exrow .st.ok{color:var(--ok)}.exrow .st.warn{color:var(--warn)}.exrow .st.bad{color:var(--bad)}
 .exrow input[type=date]{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;max-width:180px}
 .exrow details{font-size:13.5px;color:var(--sub)}.exrow details ol{margin:6px 0 0;padding-left:1.3em;line-height:1.8}.exrow summary{cursor:pointer;color:var(--teal)}
-#rp-list{margin:0;padding-left:1.3em;font-size:14px;line-height:1.9}#rp-list .ok{color:var(--ok)}#rp-list .bad{color:var(--bad)}
+#rp-list,#rs-list{margin:0;padding-left:1.3em;font-size:14px;line-height:1.9}#rp-list .ok{color:var(--ok)}#rp-list .bad{color:var(--bad)}
 .vlist{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;font-size:14px}
 .vlist label{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
 .vlist label input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
@@ -272,6 +272,15 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
     <ol id="rp-list" hidden></ol>
     <p id="rp-msg" class="hint" role="status"></p>
     <div class="actions"><button type="submit">關閉</button><button type="button" class="primary" id="rp-go">產生新密碼版本</button></div>
+    <div class="vsec" id="rs-sec" hidden>
+      <h4>套用新版內容</h4>
+      <p class="hint" id="rs-info"></p>
+      <label>臨時密碼（Claude 會告訴你）<input id="rs-tmp" type="text" autocomplete="off" spellcheck="false"></label>
+      <label>現在的開啟密碼<input id="rs-pw" type="password" autocomplete="off" spellcheck="false"></label>
+      <ol id="rs-list" hidden></ol>
+      <p id="rs-msg" class="hint" role="status"></p>
+      <div class="actions"><button type="button" class="primary" id="rs-go">換成開啟密碼</button></div>
+    </div>
   </form>
 </dialog>
 
@@ -771,7 +780,66 @@ function openRepw() {
   $('rp-old').value = $('rp-new1').value = $('rp-new2').value = '';
   $('rp-list').hidden = true; $('rp-list').innerHTML = ''; rpMsg('');
   $('dlg-repw').showModal(); $('rp-old').focus();
+  rsCheck();
 }
+// ── 套用新版內容：Claude 用一次性臨時密碼建置的新版放在 _發布暫存/來源/，這裡用臨時密碼解開，
+// 改用現在的開啟密碼＋網站現有的 salt 重新加密（已記住密碼的裝置不受影響），存到 _發布暫存/ 等待部署。
+const RS_DIR = REPW_DIR + '/來源';
+let rsFiles = [];
+const rsMsg = (t, bad) => { $('rs-msg').textContent = t; $('rs-msg').style.color = bad ? 'var(--bad)' : ''; };
+async function rsCheck() {
+  $('rs-sec').hidden = true; rsFiles = [];
+  if (!ready()) return;
+  try {
+    const items = await gh('/contents/' + enc(RS_DIR));
+    rsFiles = (Array.isArray(items) ? items : []).filter(f => f.type === 'file' && /\.html$/.test(f.name))
+      .map(f => ({ f, t: TOOLS.find(t => t.url.replace(/\//g, '') + '.html' === f.name) })).filter(x => x.t);
+  } catch (e) { return; }
+  if (!rsFiles.length) return;
+  $('rs-info').textContent = `有 ${rsFiles.length} 個工具的新版內容等著換密碼：${rsFiles.map(x => x.t.name).join('、')}。輸入臨時密碼和現在的開啟密碼，按「換成開啟密碼」。`;
+  $('rs-tmp').value = $('rs-pw').value = ''; $('rs-list').hidden = true; rsMsg('');
+  $('rs-sec').hidden = false;
+}
+$('rs-go').onclick = async () => {
+  const tmp = $('rs-tmp').value.trim(), pw = $('rs-pw').value;
+  if (!tmp) return rsMsg('請輸入臨時密碼。', true);
+  if (!pw) return rsMsg('請輸入現在的開啟密碼。', true);
+  const btn = $('rs-go'); btn.disabled = true;
+  const list = $('rs-list'); list.hidden = false;
+  list.innerHTML = rsFiles.map(x => `<li id="rs-${x.t.id}">${esc(x.t.name)}：等待中</li>`).join('');
+  const line = (t, text, cls) => { const li = $('rs-' + t.id); li.textContent = `${t.name}：${text}`; li.className = cls || ''; };
+  rsMsg('處理中，每個工具需要幾秒…');
+  try {
+    const out = [];
+    for (const { f, t } of rsFiles) {
+      line(t, '讀取新版…');
+      const src = await gh('/contents/' + enc(f.path), true);
+      const m = src.match(PAYLOAD_RE); if (!m) throw Object.assign(new Error('新版檔案格式不對'), { tool: t });
+      const P = JSON.parse(m[2]);
+      let gz;
+      try { gz = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(P.iv) }, await pbk(tmp, vd64(P.salt), P.iter, 'decrypt'), vd64(P.data)); }
+      catch (e) { throw Object.assign(new Error('臨時密碼不對'), { tool: t }); }
+      line(t, '確認開啟密碼…');
+      const live = await (await fetch(t.url + 'index.html?t=' + Date.now(), { cache: 'no-store' })).text();
+      const L = JSON.parse(live.match(PAYLOAD_RE)[2]);
+      try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(L.iv) }, await pbk(pw, vd64(L.salt), L.iter, 'decrypt'), vd64(L.data)); }
+      catch (e) { throw Object.assign(new Error('開啟密碼不對（跟網站上的對不起來）'), { tool: t }); }
+      line(t, '用開啟密碼加密…');
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pbk(pw, vd64(L.salt), L.iter, 'encrypt'), gz);
+      const payload = JSON.stringify({ v: 1, iter: L.iter, salt: L.salt, iv: vb64(iv), data: vb64(data) });
+      out.push({ t, name: f.name, html: src.replace(PAYLOAD_RE, (_, a, __, c) => a + payload + c) });
+      line(t, '完成', 'ok');
+    }
+    rsMsg('存到私人資料 repo…');
+    for (const x of out) { const fail = await rpPut(REPW_DIR + '/' + x.name, x.html); if (fail) throw new Error(fail); }
+    rsMsg('好了。請跟 Claude 說「部署新版」，已記住開啟密碼的裝置不用重新輸入。');
+    $('rs-tmp').value = $('rs-pw').value = '';
+  } catch (e) {
+    if (e.tool) line(e.tool, e.message, 'bad');
+    rsMsg((e.message || '失敗') + '，沒有任何網站被修改。', true);
+  } finally { btn.disabled = false; }
+};
 async function rpPut(path, text) {   // 寫進私人資料 repo；成功回傳 ''，失敗回傳原因
   if (!ready()) return '這台裝置還沒連線雲端（請先按「雲端設定」貼上 GitHub 權杖）';
   const url = 'https://api.github.com/repos/' + cfg.repo + '/contents/' + enc(path);
