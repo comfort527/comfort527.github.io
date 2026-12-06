@@ -772,17 +772,19 @@ function openRepw() {
   $('rp-list').hidden = true; $('rp-list').innerHTML = ''; rpMsg('');
   $('dlg-repw').showModal(); $('rp-old').focus();
 }
-async function rpPut(path, text) {   // 寫進私人資料 repo；不行就回傳 false
-  if (!ready()) return false;
+async function rpPut(path, text) {   // 寫進私人資料 repo；成功回傳 ''，失敗回傳原因
+  if (!ready()) return '這台裝置還沒連線雲端（請先按「雲端設定」貼上 GitHub 權杖）';
   const url = 'https://api.github.com/repos/' + cfg.repo + '/contents/' + enc(path);
   const h = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  const why = st => st === 401 ? 'GitHub 權杖無效或已過期' : st === 403 || st === 404 ? `權杖沒有寫入 ${cfg.repo} 的權限` : st === 409 || st === 422 ? '檔案剛好在別處更新，請再按一次' : `GitHub 回應錯誤（${st}）`;
   try {
     let sha; const cur = await fetch(url, { headers: h, cache: 'no-store' });
-    if (cur.ok) sha = (await cur.json()).sha; else if (cur.status !== 404) return false;
+    if (cur.ok) sha = (await cur.json()).sha; else if (cur.status !== 404) return why(cur.status);
     const body = { message: '暫存新開啟密碼的加密網頁（等待部署）', content: btoa(unescape(encodeURIComponent(text))) };
     if (sha) body.sha = sha;
-    return (await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify(body) })).ok;
-  } catch (e) { return false; }
+    const res = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify(body) });
+    return res.ok ? '' : why(res.status);
+  } catch (e) { return '網路連線失敗'; }
 }
 $('rp-go').onclick = async () => {
   const oldPw = $('rp-old').value, p1 = $('rp-new1').value, p2 = $('rp-new2').value;
@@ -817,12 +819,18 @@ $('rp-go').onclick = async () => {
       line(t, '完成', 'ok');
     }
     rpMsg('上傳到私人資料 repo…');
-    let up = true;
-    for (const f of out) if (!(await rpPut(REPW_DIR + '/' + f.name, f.html))) { up = false; break; }
-    if (up) rpMsg(`四個新版網頁已存到私人資料 repo 的「${REPW_DIR}」資料夾（加密過，看不到內容）。請跟 Claude 說「部署新密碼」，換好之後各裝置第一次打開要輸入新密碼。`);
+    let fail = '';
+    for (const f of out) { fail = await rpPut(REPW_DIR + '/' + f.name, f.html); if (fail) break; }
+    if (!fail) rpMsg(`四個新版網頁已存到私人資料 repo 的「${REPW_DIR}」資料夾（加密過，看不到內容）。請跟 Claude 說「部署新密碼」，換好之後各裝置第一次打開要輸入新密碼。`);
     else {
-      for (const f of out) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.html], { type: 'text/html' })); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-      rpMsg('權杖不能寫入私人資料 repo，已改為下載四個檔案。請把它們傳給 Claude，或上傳到各工具的 repo 取代 index.html。');
+      // 瀏覽器常會擋「一次下載多個檔案」，所以改成每個檔案一顆下載按鈕，由使用者逐一點
+      for (const f of out) {
+        const li = $('rp-' + f.t.id), a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([f.html], { type: 'text/html' })); a.download = f.name; a.textContent = '⬇ 下載 ' + f.name;
+        a.style.cssText = 'margin-left:8px;color:var(--teal);font-weight:600';
+        li.append(a);
+      }
+      rpMsg(`沒辦法存到私人資料 repo（${fail}）。請點上面四個「下載」把檔案存到電腦，再把四個檔案傳給 Claude。檔案都是加密過的。`, true);
     }
     $('rp-old').value = $('rp-new1').value = $('rp-new2').value = '';
   } catch (e) {
