@@ -67,7 +67,8 @@ main{flex:1;min-width:0;padding:26px 30px 40px}
 table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 th{color:var(--sub);font-weight:400;font-size:12.5px;text-align:left;padding:6px}
 td{padding:9px 6px;border-top:1px solid var(--line)}
-th:first-child,td:first-child{width:110px}
+th:first-child,td:first-child{width:104px}
+td .chip{margin:1px 0}
 .file{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
 .file:first-of-type{border-top:none}
 .file>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -168,7 +169,7 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
         <div id="d-files"></div>
       </div>
     </div>
-    <p class="note">雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。警衛路線工作台使用自己的加密同步，請在工作台內的「設定」管理。本頁只讀取，不會修改任何工具或雲端資料。</p>
+    <p class="note">雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。警衛路線的行程讀取工作台在這台裝置設定的加密同步，在瀏覽器內解密，同步設定請在工作台內管理。本頁只讀取，不會修改任何工具或雲端資料。</p>
   </main>
 </div>
 
@@ -282,6 +283,7 @@ const TOOLS = [
   { id: 'guard', img: 'assets/icon-guard.png',  icon: '🗺️', name: '警衛路線工作台', short: '警衛路線', url: '/guard-route-workbench/', color: '#d9822b', tbg: '#fbeadb', unlock: 'guard-route-unlock:v1' }
 ];
 const DOC_TOOLS = TOOLS.filter(t => t.dir);
+const COLS = TOOLS;                                // 依日期整理的欄位：四個工具（警衛路線讀工作台自己的加密同步）
 const WEEK = '日一二三四五六';
 
 const $ = id => document.getElementById(id);
@@ -348,7 +350,7 @@ function dateFromDoc(doc) {
 // ── 畫面 ──
 function lockInfo(t) { const on = !!load(t.unlock); return { on, text: on ? '🔓 已記住密碼' : '🔒 需輸入密碼' }; }
 function toolSummary(t) {
-  if (!t.dir) return '工作台內自行同步';
+  if (t.id === 'guard') return guard.cfg === false ? '這台裝置的工作台尚未設定同步' : guard.error ? guard.error : guard.loaded ? `行程 ${guard.files.length} 筆` : '讀取中…';
   if (!ready()) return '雲端未連線';
   const s = state.tools[t.id];
   if (!s) return '讀取中…';
@@ -359,9 +361,10 @@ function fileLink(f, cls = 'chip ok') {
   const t = TOOLS.find(x => x.id === f.tool);
   return `<a class="${cls}" href="${t.url}" title="開啟${esc(t.name)}：${esc(f.name)}">✓ ${esc(f.name)}</a>`;
 }
+const allFiles = () => state.files.concat(guard.files);
 function groupByDate() {
   const map = new Map();
-  for (const f of state.files) {
+  for (const f of allFiles()) {
     const key = f.date || '';
     if (!map.has(key)) map.set(key, {});
     const g = map.get(key);
@@ -378,7 +381,7 @@ function render() {
   $$('[data-greet]').forEach(e => e.textContent = `${greet}，${today}`);
   $$('[data-today]').forEach(e => e.textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 星期${WEEK[now.getDay()]}`);
   $$('[data-dot]').forEach(e => e.className = 'dot ' + state.conn);
-  const latest = state.files.filter(f => f.time).sort((a, b) => b.time.localeCompare(a.time))[0];
+  const latest = allFiles().filter(f => f.time).sort((a, b) => b.time.localeCompare(a.time))[0];
   const latestText = latest ? `最近一次雲端更新：${timeLabel(latest.time)}・${TOOLS.find(t => t.id === latest.tool).name}` : '';
   $$('[data-status]').forEach(e => e.textContent = state.conn === 'ok' ? (latestText || `已連線：${cfg.repo}`) : state.msg);
   $$('[data-short]').forEach(e => e.textContent = state.conn === 'ok' ? `已連線 ${cfg.repo.split('/')[1] || cfg.repo}` : ready() ? (state.conn === 'bad' ? '連線失敗' : '連線中…') : '尚未連線');
@@ -393,22 +396,22 @@ function render() {
 
   // 依日期整理
   const groups = groupByDate();
-  const emptyMsg = !ready() ? '連線雲端後，這裡會依日期列出三個工具的紀錄。' : state.conn === 'bad' ? esc(state.msg) : state.loading ? '讀取中…' : '雲端還沒有紀錄。';
+  const emptyMsg = !ready() ? '連線雲端後，這裡會依日期列出各工具的紀錄。' : state.conn === 'bad' ? esc(state.msg) : state.loading ? '讀取中…' : '雲端還沒有紀錄。';
   const shown = showAllDates ? groups : groups.slice(0, 8);
-  $('d-dates').innerHTML = groups.length ? `<table><tr><th>日期</th>${DOC_TOOLS.map(t => `<th>${esc(t.name)}</th>`).join('')}</tr>` +
-    shown.map(([d, g]) => `<tr><td><b>${dateLabel(d)}</b></td>${DOC_TOOLS.map(t => `<td>${g[t.id] ? g[t.id].map(f => fileLink(f)).join(' ') : `<a class="chip miss" href="${t.url}">未建立</a>`}</td>`).join('')}</tr>`).join('') + '</table>' +
+  $('d-dates').innerHTML = groups.length ? `<table><tr><th>日期</th>${COLS.map(t => `<th>${esc(t.id === 'guard' ? '警衛路線' : t.name)}</th>`).join('')}</tr>` +
+    shown.map(([d, g]) => `<tr><td><b>${dateLabel(d)}</b></td>${COLS.map(t => `<td>${g[t.id] ? g[t.id].map(f => fileLink(f)).join(' ') : `<a class="chip miss" href="${t.url}">${t.id === 'guard' ? '無行程' : '未建立'}</a>`}</td>`).join('')}</tr>`).join('') + '</table>' +
     (groups.length > 8 ? `<button type="button" class="more" data-act="more">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button>` : '')
     : `<div class="empty">${emptyMsg}</div>`;
   $('m-dates').innerHTML = groups.length ? groups.slice(0, showAllDates ? groups.length : 6).map(([d, g]) => {
-    const have = DOC_TOOLS.filter(t => g[t.id]), all = have.length === DOC_TOOLS.length;
-    const sum = all ? '三份都已建立' : '缺：' + DOC_TOOLS.filter(t => !g[t.id]).map(t => t.name).join('、');
+    const have = COLS.filter(t => g[t.id]), all = have.length === COLS.length;
+    const sum = all ? '四個工具都已建立' : '缺：' + COLS.filter(t => !g[t.id]).map(t => t.id === 'guard' ? '警衛路線' : t.name).join('、');
     return `<div class="row" style="--c:${all ? '#176a70' : '#d9a441'}"><i class="bar"></i><div class="txt">${dateLabel(d)}<small>${esc(sum)}</small>
       <div class="links">${have.flatMap(t => g[t.id].map(f => fileLink(f))).join('')}</div></div></div>`;
   }).join('') + (groups.length > 6 ? `<div class="row"><button type="button" class="more" data-act="more" style="margin:0">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button></div>` : '')
     : `<div class="empty">${emptyMsg}</div>`;
 
   // 最近雲端紀錄
-  const recent = state.files.slice().sort((a, b) => (b.time || '').localeCompare(a.time || '') || (b.date || '').localeCompare(a.date || '')).slice(0, 10);
+  const recent = allFiles().slice().sort((a, b) => (b.time || '').localeCompare(a.time || '') || (b.date || '').localeCompare(a.date || '')).slice(0, 10);
   const fileRow = f => { const t = TOOLS.find(x => x.id === f.tool); return `<a class="file" href="${t.url}"><span><span class="tag" style="background:${t.color}">${esc(t.short)}</span>${esc(f.name)}</span><small>${esc(f.time ? timeLabel(f.time) : '')}</small></a>`; };
   $('d-files').innerHTML = recent.length ? recent.map(fileRow).join('') : `<div class="empty">${emptyMsg}</div>`;
   $('m-files').innerHTML = recent.length ? recent.map(f => { const t = TOOLS.find(x => x.id === f.tool); return `<a class="row" href="${t.url}" style="--c:${t.color}"><i class="bar"></i><div class="txt">${esc(f.name)}<small>${esc(t.name)}${f.date ? '・勤務日 ' + dateLabel(f.date) : ''}</small></div><span class="r">${esc(f.time ? timeLabel(f.time) : '')}</span></a>`; }).join('') : `<div class="empty">${emptyMsg}</div>`;
@@ -736,7 +739,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.act === 'repw') openRepw();
   else if (b.dataset.act === 'vault') { if (dlg.open) dlg.close(); openVault(); }
   else if (b.dataset.act === 'install') doInstall();
-  else if (b.dataset.act === 'refresh') refresh();
+  else if (b.dataset.act === 'refresh') { refresh(); refreshGuard(); }
   else if (b.dataset.act === 'more') { showAllDates = !showAllDates; render(); }
   else if (b.dataset.tab) {
     $$('.mview').forEach(v => v.hidden = v.id !== b.dataset.tab);
@@ -745,7 +748,39 @@ document.addEventListener('click', e => {
   }
 });
 window.addEventListener('storage', e => { if (e.key === CFG_KEY) { cfg = readJSON(CFG_KEY); refresh(); } });
-window.addEventListener('pageshow', e => { if (e.persisted) { cfg = readJSON(CFG_KEY); refresh(); } });
+window.addEventListener('pageshow', e => { if (e.persisted) { cfg = readJSON(CFG_KEY); refresh(); refreshGuard(); } });
+window.addEventListener('storage', e => { if (e.key === GUARD_CFG_KEY) refreshGuard(); });
+
+// ── 警衛路線工作台行程：讀工作台自己的加密同步（只讀）──
+// 工作台在這台裝置設定同步後，會在 localStorage['routeSyncCfg'] 存 { repo, token, key, salt }（key 為 AES-256 金鑰）。
+// 這裡用同一組設定讀 sync.json，在瀏覽器內解密，只取 trips 的名稱、日期、修改時間顯示；不寫入、不送出任何資料。
+const GUARD_CFG_KEY = 'routeSyncCfg', GUARD_FILE = 'sync.json';
+const guard = { cfg: null, loaded: false, error: '', files: [], busy: false };
+async function refreshGuard() {
+  if (guard.busy) return;
+  const c = readJSON(GUARD_CFG_KEY);
+  if (!(c && c.repo && c.token && c.key)) { guard.cfg = false; guard.files = []; guard.error = ''; render(); return; }
+  guard.cfg = true; guard.busy = true; guard.error = '';
+  try {
+    const res = await fetch(`https://api.github.com/repos/${c.repo}/contents/${GUARD_FILE}`, { cache: 'no-store', headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28' } });
+    if (res.status === 404) { guard.files = []; guard.loaded = true; return; }
+    if (!res.ok) throw new Error(res.status === 401 ? '工作台的同步權杖已失效' : `讀取工作台行程失敗（${res.status}）`);
+    const f = JSON.parse(await res.text());
+    const b = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+    let plain;
+    try {
+      const key = await crypto.subtle.importKey('raw', b(c.key), 'AES-GCM', false, ['decrypt']);
+      plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(f.iv) }, key, b(f.data));
+    } catch (e) { throw new Error('工作台同步密碼已更換，請先打開工作台一次'); }
+    const doc = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+    guard.files = (Array.isArray(doc.trips) ? doc.trips : []).filter(t => t && isYmd(t.date)).map(t => ({
+      tool: 'guard', name: String(t.name || '未命名行程'), date: t.date, time: +t.at ? new Date(+t.at).toISOString() : ''
+    }));
+    guard.loaded = true;
+  } catch (e) {
+    guard.error = e instanceof TypeError ? '網路連線失敗' : e.message || '讀取失敗';
+  } finally { guard.busy = false; render(); }
+}
 
 // ── 安裝成 App（PWA）──
 const ua = navigator.userAgent;
@@ -772,6 +807,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol 
 render();
 syncInstall();
 refresh();
+refreshGuard();
 </script>
 </body>
 </html>
