@@ -11,4 +11,5 @@ https://comfort527.github.io/ 的入口頁，集中連結各勤務工具，並�
 - 本頁只讀取狀態，不修改任何工具或雲端資料。警衛路線工作台使用自己的加密同步。
 - 安裝成 App（PWA）：`manifest.webmanifest`（id/scope 皆為 `/`，含四個工具捷徑）＋ `sw.js`（只快取入口頁自己的 `/`、`/assets/`、manifest，不攔截四個工具的路徑）。圖示 `assets/app-*.png` 由 draw 產生的四個工具圖示拼成。
 - 道路表原有自己的 PWA（id `/road-table-editor/`，SW 範圍 `/road-table-editor/`），兩者快取互不干擾；建議以「勤務系統」App 為主。
-- 共用字型：`assets/fonts/noto-sans-tc/`（思源黑體 Noto Sans TC 400／700，SIL OFL 1.1，依字元範圍切檔）。工具以 `<link rel="stylesheet" href="https://comfort527.github.io/assets/fonts/noto-sans-tc/noto-sans-tc.css">` 引用，讀不到時退回系統字型。目前會勘紀錄的「常用資料庫」視窗使用。
+- 共用字型：`assets/fonts/noto-sans-tc/`（思源黑體 Noto Sans TC 400／700，SIL OFL 1.1，依字元範圍切檔）。工具以 `<link rel="stylesheet" href="https://comfort527.github.io/assets/fonts/noto-sans-tc/noto-sans-tc.css">` 引用，讀不到時退回系統字型。目前沒有工具使用，保留備用。
+- 共用字型：`assets/fonts/iansui/`（芫荽 Iansui 400，SIL OFL 1.1，依字元範圍切檔）。以 `<link rel="stylesheet" href="https://comfort527.github.io/assets/fonts/iansui/iansui.css">` 引用。目前會勘紀錄整個工具使用（紀錄表本身仍為標楷體）。
