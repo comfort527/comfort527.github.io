@@ -13,3 +13,9 @@ https://comfort527.github.io/ 的入口頁，集中連結各勤務工具，並�
 - 道路表原有自己的 PWA（id `/road-table-editor/`，SW 範圍 `/road-table-editor/`），兩者快取互不干擾；建議以「勤務系統」App 為主。
 - 共用字型：`assets/fonts/noto-sans-tc/`（思源黑體 Noto Sans TC 400／700，SIL OFL 1.1，依字元範圍切檔）。工具以 `<link rel="stylesheet" href="https://comfort527.github.io/assets/fonts/noto-sans-tc/noto-sans-tc.css">` 引用，讀不到時退回系統字型。目前沒有工具使用，保留備用。
 - 共用字型：`assets/fonts/iansui/`（芫荽 Iansui 400，SIL OFL 1.1，依字元範圍切檔）。以 `<link rel="stylesheet" href="https://comfort527.github.io/assets/fonts/iansui/iansui.css">` 引用。入口頁、道路表、勤務申請、會勘紀錄（含解鎖畫面、頁首切換列）都使用；道路表、會勘紀錄表本身仍為標楷體。
+
+## iPhone 狀態列（iOS 26 起）
+
+- 不要再加 `apple-mobile-web-app-status-bar-style` 的 `black-translucent`：用了之後 iOS 一定在狀態列加一層模糊，改 CSS 也去不掉。
+- 狀態列顏色由頁面最上方「固定（fixed／sticky）、滿版寬、不透明底色」的元素決定；入口頁開工具時就是 `#toolhost` 的深藍（與切換列同色）。`theme-color` 對這個沒有作用。
+- 狀態列設定是「加入主畫面」那時記住的：改過之後要把主畫面圖示刪掉、重新加入才會生效。
