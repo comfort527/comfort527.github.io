@@ -151,10 +151,16 @@ button.danger{color:var(--bad);border-color:#e7c3c4}button.danger.arm{background
 #toolhost.off,#toolhost iframe.off{visibility:hidden;pointer-events:none}
 #toolhost.off{z-index:-1}
 html.in-tool,html.in-tool body{overflow:hidden;height:100%}
+/* iPhone（iOS 26）：工具開著時，最上方放一條固定的深藍細條（與切換列同色，蓋住狀態列區），
+   系統才認得是固定頁首，會把深藍色延伸到狀態列、不加模糊；頁面底色也改深藍，萬一沒認出來，模糊的也是深色 */
+html.in-tool,html.in-tool body{background:#1f2d3a}
+#sbcap{display:none}
+html.in-tool #sbcap{display:block;position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 2px);background:#1f2d3a;z-index:51}
 html.in-tool .layout,html.in-tool .m{visibility:hidden}
 </style>
 </head>
 <body>
+<div id="sbcap" aria-hidden="true"></div>
 
 <!-- 電腦版 -->
 <div class="layout">
@@ -1018,6 +1024,12 @@ function shellTitle() {
   let tt = ''; try { tt = shell.frames[shell.cur].contentDocument.title; } catch (e) {}
   document.title = tt || t.name;
 }
+// 瀏覽器狀態列顏色：工具開著時用切換列的深藍，回入口頁還原
+function shellTheme(on) {
+  const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+  if (!m.dataset.home) m.dataset.home = m.content;
+  m.content = on ? '#1f2d3a' : m.dataset.home;
+}
 function shellOpen(id, hash, mode = 'push') {
   const t = TOOLS.find(x => x.id === id); if (!t) return;
   if (!shell.host) { shell.host = document.createElement('div'); shell.host.id = 'toolhost'; shell.host.className = 'off'; shell.wrap = document.createElement('div'); shell.wrap.className = 'fw'; shell.host.appendChild(shell.wrap); document.body.appendChild(shell.host); }
@@ -1039,7 +1051,7 @@ function shellOpen(id, hash, mode = 'push') {
   }
   for (const k in shell.frames) { const o = k !== id; shell.frames[k].classList.toggle('off', o); shell.frames[k].setAttribute('aria-hidden', o); shell.frames[k].tabIndex = o ? -1 : 0; }
   shell.host.classList.remove('off'); shell.host.removeAttribute('aria-hidden'); shell.cur = id;
-  document.documentElement.classList.add('in-tool');
+  document.documentElement.classList.add('in-tool'); shellTheme(true);
   const st = { dutyTool: id }, url = location.pathname + '#open=' + id;
   if (mode === 'push' && !from) history.pushState(st, '', url);
   else if (mode !== 'none') history.replaceState(st, '', url);
@@ -1051,7 +1063,7 @@ function shellHome(mode = 'replace') {
   try { const w = shell.frames[shell.cur].contentWindow; if (typeof w.persist === 'function') w.persist(); } catch (e) {}
   shell.cur = null;
   if (shell.host) { shell.host.classList.add('off'); shell.host.setAttribute('aria-hidden', 'true'); }
-  document.documentElement.classList.remove('in-tool');
+  document.documentElement.classList.remove('in-tool'); shellTheme(false);
   if (mode !== 'none') history.replaceState(null, '', location.pathname);
   shellTitle();
   cfg = readJSON(CFG_KEY); refresh(); refreshGuard();   // 剛才在工具裡可能存了檔，回來更新一下
