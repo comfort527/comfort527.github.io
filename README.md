@@ -1,14 +1,14 @@
-# 勤務執行系統
+# 工作系統
 
 https://comfort527.github.io/ 的入口頁，集中連結各勤務工具，並共用一次雲端設定。
 
 - 單一檔案 `index.html`，不需建置。
-- 連結：道路表 `/road-table-editor/`、勤務申請 `/duty-request-site/`、會勘紀錄 `/survey-record-site/`、警衛路線工作台 `/guard-route-workbench/`。
+- 連結（依序）：車行路線工作台 `/guard-route-workbench/`（原警衛路線）、道路表 `/road-table-editor/`、勤務申請 `/duty-request-site/`、會勘紀錄 `/survey-record-site/`。
 - 雲端設定存在這台裝置的瀏覽器，與道路表、勤務申請、會勘紀錄共用。
 - 依勤務日期整理：讀取各檔內的勤務日期，內容沒變不會重讀。
 - 登入：輸入開啟密碼一次，四個工具一起解鎖（入口頁讀各工具網站的加密內容試解，成功就記在這台裝置）；新裝置可再輸入主密碼，從 `vault.json`（主密碼加密，只有亂碼）帶入權杖與金鑰。也可一鍵全部登出。
 - 電腦版為側欄儀表板，寬度 ≤ 860px 自動切換為手機 App 版面。
-- 本頁只讀取狀態，不修改任何工具或雲端資料。警衛路線工作台使用自己的加密同步。
+- 本頁只讀取狀態，不修改任何工具或雲端資料。車行路線工作台使用自己的加密同步。
 - 安裝成 App（PWA）：`manifest.webmanifest`（id/scope 皆為 `/`，含四個工具捷徑）＋ `sw.js`（只快取入口頁自己的 `/`、`/assets/`、manifest，不攔截四個工具的路徑）。圖示 `assets/app-*.png` 由 draw 產生的四個工具圖示拼成。
 - 道路表原有自己的 PWA（id `/road-table-editor/`，SW 範圍 `/road-table-editor/`），兩者快取互不干擾；建議以「勤務系統」App 為主。
 - 共用字型：`assets/fonts/noto-sans-tc/`（思源黑體 Noto Sans TC 400／700，SIL OFL 1.1，依字元範圍切檔）。工具以 `<link rel="stylesheet" href="https://comfort527.github.io/assets/fonts/noto-sans-tc/noto-sans-tc.css">` 引用，讀不到時退回系統字型。目前沒有工具使用，保留備用。

@@ -12,9 +12,9 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="勤務系統">
+<meta name="apple-mobile-web-app-title" content="工作系統">
 <link rel="preload" as="image" href="assets/hero.jpg" media="(min-width:861px)">
-<title>勤務執行系統</title>
+<title>工作系統</title>
 <link rel="stylesheet" href="/assets/fonts/iansui/iansui.css">
 <style>
 :root{--ink:#1f2d3a;--sub:#66727e;--line:#e1e6ea;--bg:#f4f6f8;--teal:#176a70;--side:#16343a;--ok:#23764d;--okbg:#dcf1e7;--bad:#ad3d40;--warn:#c27a1e;font-family:"Iansui","芫荽","Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans CJK TC",sans-serif;color:var(--ink);background:var(--bg)}
@@ -177,7 +177,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
 <div class="layout">
   <main>
     <header class="dbar">
-      <h1>勤務執行系統</h1>
+      <h1>工作系統</h1>
       <div class="dset">
         <button type="button" class="cloudchip" data-act="setup" title="雲端設定"><span class="dot" data-dot></span><span data-short></span></button>
         <button type="button" data-act="vault">🔑 登入</button>
@@ -201,7 +201,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
         <div id="d-files"></div>
       </div>
     </div>
-    <p class="note">雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。警衛路線的行程讀取工作台在這台裝置設定的加密同步，在瀏覽器內解密，同步設定請在工作台內管理。本頁只讀取，不會修改任何工具或雲端資料。</p>
+    <p class="note">雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。車行路線的行程讀取工作台在這台裝置設定的加密同步，在瀏覽器內解密，同步設定請在工作台內管理。本頁只讀取，不會修改任何工具或雲端資料。</p>
   </main>
 </div>
 
@@ -210,7 +210,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
   <div class="hero">
     <button type="button" class="pill hero-install" data-act="install" hidden>⬇ 安裝 App</button>
     <small data-today></small>
-    <h1>勤務執行系統</h1>
+    <h1>工作系統</h1>
     <button type="button" class="pill" data-act="setup"><span class="dot" data-dot></span><span data-pill></span></button>
   </div>
   <div class="mview" id="m-home">
@@ -222,7 +222,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
   <div class="mview" id="m-rec" hidden>
     <h2 style="margin-top:20px">最近雲端紀錄</h2>
     <div class="list" id="m-files"></div>
-    <p class="mnote">警衛路線工作台使用自己的加密同步，紀錄不在這裡顯示。</p>
+    <p class="mnote">車行路線工作台使用自己的加密同步，紀錄不在這裡顯示。</p>
   </div>
   <nav class="tab">
     <button type="button" class="on" data-tab="m-home"><i>🏠</i>首頁</button>
@@ -320,7 +320,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
   <form class="dlg" method="dialog">
     <h3>安裝成 App</h3>
     <ol class="steps" id="install-steps"></ol>
-    <p class="hint">裝好後從主畫面或桌面的「勤務系統」圖示打開，四個工具都在同一個 App 視窗裡切換。各工具原本的網址照常可用。</p>
+    <p class="hint">裝好後從主畫面或桌面的「工作系統」圖示打開，四個工具都在同一個 App 視窗裡切換。各工具原本的網址照常可用。</p>
     <div class="actions"><button type="submit" class="primary">知道了</button></div>
   </form>
 </dialog>
@@ -331,13 +331,13 @@ const CFG_KEY = 'road-editor-cloud:v1';            // 與三個編輯器共用�
 const CACHE_KEY = 'duty-portal-cache:v1';          // 本頁自己的快取：檔案 sha → 勤務日期、修改時間
 const DEFAULT_REPO = 'comfort527/road-table-data';
 const TOOLS = [
+  { id: 'guard', img: 'assets/icon-guard.png',  icon: '🗺️', name: '車行路線工作台', short: '車行路線', url: '/guard-route-workbench/', color: '#d9822b', tbg: '#fbeadb', unlock: 'guard-route-unlock:v1' },
   { id: 'road', img: 'assets/icon-road.png',   icon: '🛣️', name: '道路表',       short: '道路表', url: '/road-table-editor/',     color: '#176a70', tbg: '#dcefee', unlock: 'road-editor-unlock:v1',   dir: '行程' },
   { id: 'duty', img: 'assets/icon-duty.png',   icon: '📝', name: '勤務申請',     short: '勤務申請', url: '/duty-request-site/',   color: '#1f6fb5', tbg: '#dde9f6', unlock: 'duty-editor-unlock:v1',   dir: '勤務申請' },
-  { id: 'survey', img: 'assets/icon-survey.png', icon: '📋', name: '會勘紀錄',     short: '會勘', url: '/survey-record-site/',      color: '#1f7a6c', tbg: '#ddf0ea', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄' },
-  { id: 'guard', img: 'assets/icon-guard.png',  icon: '🗺️', name: '警衛路線工作台', short: '警衛路線', url: '/guard-route-workbench/', color: '#d9822b', tbg: '#fbeadb', unlock: 'guard-route-unlock:v1' }
+  { id: 'survey', img: 'assets/icon-survey.png', icon: '📋', name: '會勘紀錄',     short: '會勘', url: '/survey-record-site/',      color: '#1f7a6c', tbg: '#ddf0ea', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄' }
 ];
 const DOC_TOOLS = TOOLS.filter(t => t.dir);
-const COLS = TOOLS;                                // 依日期整理的欄位：四個工具（警衛路線讀工作台自己的加密同步）
+const COLS = TOOLS;                                // 依日期整理的欄位：四個工具（車行路線讀工作台自己的加密同步）
 const WEEK = '日一二三四五六';
 
 const $ = id => document.getElementById(id);
@@ -412,7 +412,7 @@ function toolSummary(t) {
   if (s.error) return s.error;
   return `雲端 ${s.count} 筆`;
 }
-// 點某份檔案：網址帶 #from=portal&file=檔名.json，工具打開後會直接開那份（警衛路線沒有檔名，只開工具）
+// 點某份檔案：網址帶 #from=portal&file=檔名.json，工具打開後會直接開那份（車行路線沒有檔名，只開工具）
 function fileHref(f) {
   const t = TOOLS.find(x => x.id === f.tool), name = f.path ? f.path.split('/').pop() : '';
   return t.url + (name && /\.json$/i.test(name) ? '#from=portal&file=' + encodeURIComponent(name) : '');
@@ -459,13 +459,13 @@ function render() {
   const groups = groupByDate();
   const emptyMsg = !ready() ? '連線雲端後，這裡會依日期列出各工具的紀錄。' : state.conn === 'bad' ? esc(state.msg) : state.loading ? '讀取中…' : '雲端還沒有紀錄。';
   const shown = showAllDates ? groups : groups.slice(0, 8);
-  $('d-dates').innerHTML = groups.length ? `<table><tr><th>日期</th>${COLS.map(t => `<th>${esc(t.id === 'guard' ? '警衛路線' : t.name)}</th>`).join('')}</tr>` +
+  $('d-dates').innerHTML = groups.length ? `<table><tr><th>日期</th>${COLS.map(t => `<th>${esc(t.id === 'guard' ? '車行路線' : t.name)}</th>`).join('')}</tr>` +
     shown.map(([d, g]) => `<tr><td><b>${dateLabel(d)}</b></td>${COLS.map(t => `<td>${g[t.id] ? g[t.id].map(f => fileLink(f)).join(' ') : `<a class="chip miss" href="${t.url}">${t.id === 'guard' ? '無行程' : '未建立'}</a>`}</td>`).join('')}</tr>`).join('') + '</table>' +
     (groups.length > 8 ? `<button type="button" class="more" data-act="more">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button>` : '')
     : `<div class="empty">${emptyMsg}</div>`;
   $('m-dates').innerHTML = groups.length ? groups.slice(0, showAllDates ? groups.length : 6).map(([d, g]) => {
     const have = COLS.filter(t => g[t.id]), all = have.length === COLS.length;
-    const sum = all ? '四個工具都已建立' : '缺：' + COLS.filter(t => !g[t.id]).map(t => t.id === 'guard' ? '警衛路線' : t.name).join('、');
+    const sum = all ? '四個工具都已建立' : '缺：' + COLS.filter(t => !g[t.id]).map(t => t.id === 'guard' ? '車行路線' : t.name).join('、');
     return `<div class="row" style="--c:${all ? '#176a70' : '#d9a441'}"><i class="bar"></i><div class="txt">${dateLabel(d)}<small>${esc(sum)}</small>
       <div class="links">${have.flatMap(t => g[t.id].map(f => fileLink(f))).join('')}</div></div></div>`;
   }).join('') + (groups.length > 6 ? `<div class="row"><button type="button" class="more" data-act="more" style="margin:0">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button></div>` : '')
@@ -566,9 +566,9 @@ const EXP_ITEMS = [
     `到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a>，找到這把權杖按「Regenerate token」（權限會保留），到期日選 90 天。`,
     '複製新權杖，回入口頁按「雲端設定」，貼上後按「連線」。道路表、勤務申請、會勘紀錄會一起換好。',
     '按「登入」→「存進保險箱」重新存一次，其他電腦才會拿到新權杖。'] },
-  { id: 'guardsync', name: '警衛路線同步權杖', steps: [
+  { id: 'guardsync', name: '車行路線同步權杖', steps: [
     `同樣到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a> 重新產生（只需要 guard-route-data 的 Contents 讀寫）。`,
-    '打開警衛路線工作台 →「設定」→「雲端同步」，貼上新權杖。',
+    '打開車行路線工作台 →「設定」→「雲端同步」，貼上新權杖。',
     '回入口頁重新存一次保險箱。'] },
   { id: 'ai', name: '道路表 AI 金鑰（Anthropic）', steps: [
     '到 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a> 建立新金鑰，再刪掉舊的。',
@@ -576,14 +576,14 @@ const EXP_ITEMS = [
     '回入口頁重新存一次保險箱。'] },
   { id: 'tdx', name: 'TDX 交通資料金鑰', steps: [
     '到 <a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener">TDX 運輸資料流通服務</a> 會員中心重新產生 Client Secret。',
-    '打開警衛路線工作台的設定，貼上新的 Client ID／Secret（道路表會一起套用）。',
+    '打開車行路線工作台的設定，貼上新的 Client ID／Secret（道路表會一起套用）。',
     '回入口頁重新存一次保險箱。'] },
   { id: 'maps', name: 'Google 地圖金鑰', steps: [
     '到 <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud 憑證</a> 建立新金鑰，設定「網站限制」只允許 comfort527.github.io，再刪掉舊金鑰。',
-    '打開警衛路線工作台的設定貼上新金鑰，再按「部署到網站（加密）」。'] },
+    '打開車行路線工作台的設定貼上新金鑰，再按「部署到網站（加密）」。'] },
   { id: 'worker', name: 'Cloudflare 管理密鑰（即時位置、短連結）', steps: [
     '到 Cloudflare 的 Worker →「Settings」→「Variables and Secrets」，把 ADMIN_KEY 換成新的長隨機字串。',
-    '打開警衛路線工作台的設定，貼上新的管理密鑰。',
+    '打開車行路線工作台的設定，貼上新的管理密鑰。',
     '回入口頁重新存一次保險箱。'] }
 ];
 const expData = () => { const d = readJSON(EXP_KEY); d.manual = d.manual || {}; return d; };
@@ -656,14 +656,14 @@ const VAULT_URL = '/vault.json', VAULT_REPO = 'comfort527/comfort527.github.io',
 const KNOWN = {
   'road-editor-cloud:v1': '雲端權杖（道路表、勤務申請、會勘紀錄、入口頁共用）',
   'road-editor-ai:key': '道路表 AI 金鑰',
-  'routeTdxKey': 'TDX 交通資料金鑰（警衛路線、道路表）',
+  'routeTdxKey': 'TDX 交通資料金鑰（車行路線、道路表）',
   'road-editor-unlock:v1': '道路表：記住的開啟密碼',
   'duty-editor-unlock:v1': '勤務申請：記住的開啟密碼',
   'survey-editor-unlock:v1': '會勘紀錄：記住的開啟密碼',
-  'guard-route-unlock:v1': '警衛路線：記住的開啟密碼',
+  'guard-route-unlock:v1': '車行路線：記住的開啟密碼',
   'duty-portal-expiry:v1': '到期提醒日期'
 };
-// 其他看起來像登入資料的項目（例如警衛路線的同步設定），名稱符合才列出，由使用者勾選
+// 其他看起來像登入資料的項目（例如車行路線的同步設定），名稱符合才列出，由使用者勾選
 const LOOKS_SECRET = /token|secret|apikey|api-key|api_key|password|passwd|pwd|unlock|auth|sync|cloud|worker|admin|key$|key:|tdx/i;
 const NOT_SECRET = /^(duty-portal-cache|duty-shared-places|duty-nav|road-history)|:data$|:places$|sidebar|width|theme|layout|cache|:model$/i;
 const MAX_ITEM = 8000;
@@ -1042,7 +1042,7 @@ window.addEventListener('storage', e => { if (e.key === CFG_KEY) { cfg = readJSO
 window.addEventListener('pageshow', e => { if (e.persisted) { cfg = readJSON(CFG_KEY); refresh(); refreshGuard(); } });
 window.addEventListener('storage', e => { if (e.key === GUARD_CFG_KEY) refreshGuard(); });
 
-// ── 警衛路線工作台行程：讀工作台自己的加密同步（只讀）──
+// ── 車行路線工作台行程：讀工作台自己的加密同步（只讀）──
 // 工作台在這台裝置設定同步後，會在 localStorage['routeSyncCfg'] 存 { repo, token, key, salt }（key 為 AES-256 金鑰）。
 // 這裡用同一組設定讀 sync.json，在瀏覽器內解密，只取 trips 的名稱、日期、修改時間顯示；不寫入、不送出任何資料。
 const GUARD_CFG_KEY = 'routeSyncCfg', GUARD_FILE = 'sync.json';
@@ -1186,7 +1186,7 @@ function shellHook(id) {
   const root = doc && doc.documentElement; if (!root || root.__dutyShell) return;
   root.__dutyShell = true;
   doc.addEventListener('click', e => shellFrameClick(e, id), true);
-  if (id === 'guard' && doc.head) {   // 警衛路線的切換列是舊尺寸（原始碼加密，暫時無法重建），在這裡套用加寬後的尺寸
+  if (id === 'guard' && doc.head) {   // 車行路線的切換列是舊尺寸（原始碼加密，暫時無法重建），在這裡套用加寬後的尺寸
     const st = doc.createElement('style'); st.id = 'dutyNavWide'; st.textContent = NAV_WIDE_CSS; doc.head.appendChild(st);
   }
   if (shell.cur === id) shellTitle();

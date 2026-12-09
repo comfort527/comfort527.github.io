@@ -1,6 +1,6 @@
 # 給 Claude Code 的說明
 
-這個 repo 是「勤務執行系統」的入口頁（https://comfort527.github.io/ ，公開網站），回覆一律用繁體中文。
+這個 repo 是「工作系統」的入口頁（https://comfort527.github.io/ ，公開網站），回覆一律用繁體中文。
 
 - 入口頁連到四個工具：/road-table-editor/、/duty-request-site/、/survey-record-site/、/guard-route-workbench/。各工具頁首也有切換列連回這裡（`/`）；改網址時兩邊都要改，切換列程式正本與系統整合說明在使用者的私人 repo。
 - 入口頁會讀寫各工具共用的雲端設定，不要改格式。
