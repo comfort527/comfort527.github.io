@@ -132,6 +132,13 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 .rw-note b{color:#163f3a}
 .rw-link{align-self:center;border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;padding:4px 6px;cursor:pointer;min-height:0;box-shadow:none}
 #dlg-vault .dlg,#dlg-repw .dlg,#dlg-exp .dlg{max-height:88vh;overflow:auto}
+/* 登入視窗：輸入一次開啟密碼，四個工具一起解鎖 */
+#dlg-vault .dlg{width:min(420px,calc(100vw - 32px))}
+.v-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.v-tools span{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:14px;color:var(--sub);background:#fafaf8}
+.v-tools span.on{border-color:#cfe5df;background:#eef6f4;color:#1f4d47;font-weight:600}
+.v-links{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 10px}
+.rw-link.danger{color:var(--bad)}.rw-link.danger.arm{color:#fff;background:var(--bad);border-radius:6px;text-decoration:none}
 .expb{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}.expb[hidden]{display:none}
 .expb button{display:block;width:100%;text-align:left;border-radius:12px;padding:10px 14px;font-size:14.5px;line-height:1.5}
 .expb .warn{background:#fff6e6;border-color:#f0d3a0;color:#7a4c0c}.expb .bad{background:#fdecec;border-color:#efbcbd;color:var(--bad)}
@@ -173,7 +180,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
       <h1>勤務執行系統</h1>
       <div class="dset">
         <button type="button" class="cloudchip" data-act="setup" title="雲端設定"><span class="dot" data-dot></span><span data-short></span></button>
-        <button type="button" data-act="vault">🔑 主密碼登入</button>
+        <button type="button" data-act="vault">🔑 登入</button>
         <button type="button" data-act="repw">🔁 更換開啟密碼</button>
         <button type="button" data-act="exp">⏰ 到期提醒</button>
       </div>
@@ -232,11 +239,11 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
     <label>GitHub 權杖
       <span class="rowi"><input id="in-token" type="password" autocomplete="off" spellcheck="false"><button type="button" id="btn-show" aria-pressed="false">顯示</button></span>
     </label>
-    <p class="hint">權杖只存在這台裝置的瀏覽器。道路表、勤務申請、會勘紀錄會一起套用。換裝置時可以用「主密碼登入」一次帶入全部權杖與金鑰。</p>
+    <p class="hint">權杖只存在這台裝置的瀏覽器。道路表、勤務申請、會勘紀錄會一起套用。換裝置時可以按「登入」，輸入主密碼一次帶入全部權杖與金鑰。</p>
     <p id="dlg-msg"></p>
     <div class="actions">
       <button type="button" class="left" id="btn-disconnect">中斷連線</button>
-      <button type="button" data-act="vault">🔑 主密碼登入</button>
+      <button type="button" data-act="vault">🔑 登入</button>
       <button type="button" data-act="exp">⏰ 到期提醒</button>
       <button type="button" id="btn-close">關閉</button>
       <button type="button" class="primary" id="btn-connect">連線</button>
@@ -246,33 +253,29 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
 
 <dialog id="dlg-vault">
   <form class="dlg" method="dialog" id="v-form">
-    <h3>主密碼登入</h3>
-    <p class="hint">所有工具的權杖、金鑰與記住的開啟密碼，用一組主密碼加密後存在網站上。換電腦時只要在這裡輸入主密碼，四個工具就一起登入。主密碼不會存在任何地方，網站上只有加密後的亂碼。</p>
+    <h3 id="v-title">登入</h3>
 
-    <div class="vsec" id="v-open">
-      <h4>在這台裝置登入</h4>
-      <p class="hint" id="v-open-info"></p>
-      <label>主密碼<input id="v-pw" type="password" autocomplete="off" spellcheck="false"></label>
-      <div class="actions"><button type="button" class="primary" id="v-btn-open">登入</button></div>
+    <div class="rw-sec" id="v-in">
+      <div class="v-tools" id="v-tools"></div>
+      <label>開啟密碼<input id="v-tool" type="password" autocomplete="current-password" spellcheck="false" placeholder="平常打開工具用的密碼"></label>
+      <label id="v-pw-row" hidden>主密碼<input id="v-pw" type="password" autocomplete="off" spellcheck="false" placeholder="帶入雲端權杖與金鑰"></label>
+      <div class="actions"><button type="submit">關閉</button><button type="button" class="primary" id="v-btn-open">登入</button></div>
+      <div class="v-links">
+        <button type="button" class="rw-link" id="v-show-pw" hidden>用主密碼帶入權杖</button>
+        <button type="button" class="rw-link" data-vm="save">存進保險箱</button>
+        <button type="button" class="rw-link danger" id="v-btn-out">全部登出</button>
+      </div>
     </div>
 
-    <div class="vsec">
-      <h4>把這台裝置的登入資料存進保險箱</h4>
-      <p class="hint">先在這台裝置把要用的工具都設定好（雲端權杖、AI 金鑰、警衛路線同步等），再勾選要存的項目。</p>
+    <div class="rw-sec" id="v-save" hidden>
+      <p class="hint">把這台裝置的權杖和金鑰用主密碼加密存到網站，其他裝置登入時輸入主密碼就能帶入。</p>
       <div class="vlist" id="v-list"></div>
-      <label>新的主密碼（至少 12 個字，不要跟頁面開啟密碼相同）<input id="v-new1" type="password" autocomplete="new-password" spellcheck="false"></label>
+      <label>主密碼（至少 12 個字，不要跟開啟密碼相同）<input id="v-new1" type="password" autocomplete="new-password" spellcheck="false"></label>
       <label>再輸入一次<input id="v-new2" type="password" autocomplete="new-password" spellcheck="false"></label>
-      <div class="actions"><button type="button" class="primary" id="v-btn-save">加密並存到網站</button></div>
+      <div class="actions"><button type="submit">關閉</button><button type="button" class="primary" id="v-btn-save">加密並存到網站</button></div>
+      <button type="button" class="rw-link" data-vm="in">← 回到登入</button>
     </div>
-
-    <div class="vsec">
-      <h4>這台裝置全部登出</h4>
-      <p class="hint">清掉這台裝置上四個工具的權杖、金鑰和記住的開啟密碼。在別人的電腦或公用電腦用完時請按這裡。各工具存在這台裝置的資料（未上傳雲端的紀錄）不會刪除。</p>
-      <div class="actions"><button type="button" class="danger" id="v-btn-out">全部登出</button></div>
-    </div>
-
     <p id="v-msg" role="status"></p>
-    <div class="actions"><button type="submit">關閉</button></div>
   </form>
 </dialog>
 
@@ -307,7 +310,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
 <dialog id="dlg-exp">
   <form class="dlg" method="dialog">
     <h3>金鑰、權杖到期提醒</h3>
-    <p class="hint">快到期（剩 14 天內）時，入口頁上方會出現提醒；剩 3 天以內或已過期會變紅色。請填上每把金鑰建立時設定的到期日（在 GitHub 等網站的金鑰清單上看得到，沒有期限就留空）。GitHub 權杖失效時入口頁會自動發現並提醒。日期會跟著「主密碼登入」保險箱一起保存。</p>
+    <p class="hint">快到期（剩 14 天內）時，入口頁上方會出現提醒；剩 3 天以內或已過期會變紅色。請填上每把金鑰建立時設定的到期日（在 GitHub 等網站的金鑰清單上看得到，沒有期限就留空）。GitHub 權杖失效時入口頁會自動發現並提醒。日期會跟著「登入」裡的保險箱一起保存。</p>
     <div id="exp-list"></div>
     <div class="actions"><button type="submit" class="primary">完成</button></div>
   </form>
@@ -438,6 +441,8 @@ function render() {
   $$('[data-greet]').forEach(e => e.textContent = `${greet}，${today}`);
   $$('[data-today]').forEach(e => e.textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 星期${WEEK[now.getDay()]}`);
   $$('[data-dot]').forEach(e => e.className = 'dot ' + state.conn);
+  const allIn = TOOLS.every(t => load(t.unlock));
+  $$('.dbar [data-act=vault]').forEach(e => e.textContent = allIn ? '🔓 已登入' : '🔑 登入');
   const latest = allFiles().filter(f => f.time).sort((a, b) => b.time.localeCompare(a.time))[0];
   const latestText = latest ? `最近一次雲端更新：${timeLabel(latest.time)}・${TOOLS.find(t => t.id === latest.tool).name}` : '';
   $$('[data-status]').forEach(e => e.textContent = state.conn === 'ok' ? (latestText || `已連線：${cfg.repo}`) : state.msg);
@@ -478,7 +483,7 @@ let busy = false;
 async function refresh() {
   if (busy) return;
   state.tools = {}; state.files = [];
-  if (!ready()) { state.conn = ''; state.msg = '尚未連線雲端。按「雲端設定」輸入 GitHub 權杖，或用「主密碼登入」一次帶入全部權杖。'; render(); return; }
+  if (!ready()) { state.conn = ''; state.msg = '尚未連線雲端。按「雲端設定」輸入 GitHub 權杖，或按「登入」用主密碼一次帶入全部權杖。'; render(); return; }
   busy = true; state.loading = true; $$('[data-act="refresh"]').forEach(b => b.disabled = true);
   state.conn = 'warn'; state.msg = `連線中：${cfg.repo}…`; render();
   try {
@@ -560,7 +565,7 @@ const EXP_ITEMS = [
   { id: 'github', name: 'GitHub 權杖（雲端存檔）', steps: [
     `到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a>，找到這把權杖按「Regenerate token」（權限會保留），到期日選 90 天。`,
     '複製新權杖，回入口頁按「雲端設定」，貼上後按「連線」。道路表、勤務申請、會勘紀錄會一起換好。',
-    '按「主密碼登入」→「加密並存到網站」重新存一次保險箱，其他電腦才會拿到新權杖。'] },
+    '按「登入」→「存進保險箱」重新存一次，其他電腦才會拿到新權杖。'] },
   { id: 'guardsync', name: '警衛路線同步權杖', steps: [
     `同樣到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a> 重新產生（只需要 guard-route-data 的 Contents 讀寫）。`,
     '打開警衛路線工作台 →「設定」→「雲端同步」，貼上新權杖。',
@@ -692,42 +697,100 @@ function vRenderList() {
     : '<small>這台裝置目前沒有任何登入資料。請先設定雲端權杖或打開各工具登入。</small>';
   $('v-btn-save').disabled = !items.length;
 }
+function vMode(mode) {   // 'in'＝登入，'save'＝存進保險箱
+  $('v-in').hidden = mode !== 'in'; $('v-save').hidden = mode !== 'save';
+  $('v-title').textContent = mode === 'in' ? '登入' : '存進保險箱';
+  (mode === 'in' ? $('v-in') : $('v-save')).querySelector('.actions').before($('v-msg'));   // 訊息放在按鈕上方
+  vMsg(''); disarmOut();
+  if (mode === 'save') { vRenderList(); $('v-new1').focus(); } else vFocus();
+}
+function vFocus() { (!$('v-pw-row').hidden && !$('v-tool').value && TOOLS.every(t => load(t.unlock)) ? $('v-pw') : $('v-tool')).focus(); }
+function vRenderTools() {
+  $('v-tools').innerHTML = TOOLS.map(t => `<span class="${load(t.unlock) ? 'on' : ''}">${load(t.unlock) ? '🔓' : '🔒'} ${esc(t.short === '會勘' ? t.name : t.short)}</span>`).join('');
+}
+function vShowPw(on) { $('v-pw-row').hidden = !on; $('v-show-pw').hidden = on || !vaultFile; }
 async function openVault() {
-  vMsg(''); $('v-pw').value = $('v-new1').value = $('v-new2').value = '';
-  disarmOut();
-  vRenderList();
-  $('v-open').hidden = true;
+  $('v-tool').value = $('v-pw').value = $('v-new1').value = $('v-new2').value = '';
+  vRenderTools(); vShowPw(false);
   $('dlg-vault').showModal();
+  vMode('in');
   vaultFile = await fetchVault();
-  $('v-open').hidden = !vaultFile;
-  if (vaultFile) { $('v-open-info').textContent = `網站上已有保險箱（${vaultFile.saved ? new Date(vaultFile.saved).toLocaleString('zh-TW', { hour12: false }) + ' 存的，' : ''}共 ${vaultFile.count || '?'} 項）。`; $('v-pw').focus(); }
+  vShowPw(!!vaultFile && !cfg.token);   // 這台裝置還沒有雲端權杖，才需要主密碼
+  if (TOOLS.every(t => load(t.unlock)) && cfg.token) vMsg('這台裝置已經登入了。');
+  vFocus();
+}
+$('dlg-vault').addEventListener('click', e => { const b = e.target.closest('[data-vm]'); if (b) vMode(b.dataset.vm); });
+$('v-show-pw').onclick = () => { vShowPw(true); $('v-pw').focus(); };
+$('v-form').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#v-tool,#v-pw')) { e.preventDefault(); $('v-btn-open').click(); } });
+
+// 用開啟密碼解鎖四個工具：讀各工具網站的加密內容，用同樣方式推導金鑰並試解，成功就記在這台裝置（跟工具自己「記住密碼」一樣）
+async function unlockTools(pw) {
+  const keys = {}, out = [];
+  for (const t of TOOLS) {
+    let P;
+    try {
+      const html = await (await fetch(t.url + '?t=' + Date.now(), { cache: 'no-store' })).text();
+      P = JSON.parse(html.match(PAYLOAD_RE)[2]);
+    } catch (e) { out.push({ t, st: 'net' }); continue; }
+    const ck = P.salt + '|' + P.iter;
+    if (!(ck in keys)) {
+      let raw = await vKey(pw, vd64(P.salt), P.iter);
+      try {
+        const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+        await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(P.iv) }, key, vd64(P.data));
+      } catch (e) { raw = null; }
+      keys[ck] = raw;
+    }
+    if (keys[ck]) { store(t.unlock, JSON.stringify({ salt: P.salt, key: vb64(keys[ck]) })); out.push({ t, st: 'ok' }); }
+    else out.push({ t, st: 'bad' });
+  }
+  return out;
+}
+// 用主密碼解開網站上的保險箱，帶入權杖與金鑰；回傳帶入的項目名稱，主密碼不對就丟出錯誤
+async function vaultOpen(pw) {
+  const raw = await vKey(pw, vd64(vaultFile.salt), vaultFile.iter);
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(vaultFile.iv) }, key, vd64(vaultFile.data));
+  const items = JSON.parse(new TextDecoder().decode(plain)).items || {};
+  const done = [];
+  for (const [k, v] of Object.entries(items)) {
+    if (typeof v !== 'string') continue;
+    if (k === CFG_KEY) {   // 雲端設定：只帶入 token、repo，保留這台裝置其他設定
+      let src = {}; try { src = JSON.parse(v) || {}; } catch (e) {}
+      if (!src.token) continue;
+      cfg = { ...readJSON(CFG_KEY), token: src.token, repo: src.repo || cfg.repo || DEFAULT_REPO };
+      store(CFG_KEY, JSON.stringify(cfg));
+    } else store(k, v);
+    done.push(k);
+  }
+  return done;
 }
 
 $('v-btn-open').onclick = async () => {
-  const pw = $('v-pw').value; if (!pw) return vMsg('請輸入主密碼。', true);
-  if (!vaultFile) return vMsg('網站上還沒有保險箱。', true);
-  const b = $('v-btn-open'); b.disabled = true; vMsg('解密中…（需要幾秒）');
+  const tp = $('v-tool').value, mp = $('v-pw-row').hidden ? '' : $('v-pw').value;
+  if (!tp && !mp) { vMsg($('v-pw-row').hidden ? '請輸入開啟密碼。' : '請輸入開啟密碼和主密碼。', true); return vFocus(); }
+  const b = $('v-btn-open'); b.disabled = true;
+  const bad = [], good = [];
   try {
-    const raw = await vKey(pw, vd64(vaultFile.salt), vaultFile.iter);
-    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(vaultFile.iv) }, key, vd64(vaultFile.data));
-    const items = JSON.parse(new TextDecoder().decode(plain)).items || {};
-    const done = [];
-    for (const [k, v] of Object.entries(items)) {
-      if (typeof v !== 'string') continue;
-      if (k === CFG_KEY) {   // 雲端設定：只帶入 token、repo，保留這台裝置其他設定
-        let src = {}; try { src = JSON.parse(v) || {}; } catch (e) {}
-        if (!src.token) continue;
-        cfg = { ...readJSON(CFG_KEY), token: src.token, repo: src.repo || cfg.repo || DEFAULT_REPO };
-        store(CFG_KEY, JSON.stringify(cfg));
-      } else store(k, v);
-      done.push(KNOWN[k] || k);
+    // 先帶入保險箱（裡面可能有舊的記住密碼），再用開啟密碼解鎖，讓工具用最新的
+    if (mp) {
+      vMsg('帶入權杖中…（需要幾秒）');
+      try { const done = await vaultOpen(mp); $('v-pw').value = ''; vShowPw(false); if (done.length) good.push('雲端權杖與金鑰'); }
+      catch (e) { bad.push('主密碼不對'); }
     }
-    $('v-pw').value = '';
-    vMsg(`已在這台裝置登入 ${done.length} 項：${done.join('、')}。`);
-    vRenderList(); render(); refresh();
+    if (tp) {
+      vMsg('解鎖工具中…（需要幾秒）');
+      const res = await unlockTools(tp);
+      if (res.some(r => r.st === 'ok')) { $('v-tool').value = ''; good.unshift(res.filter(r => r.st === 'ok').map(r => r.t.short === '會勘' ? r.t.name : r.t.short).join('、')); }
+      else if (res.some(r => r.st === 'bad')) bad.push('開啟密碼不對');
+      if (res.some(r => r.st === 'net')) bad.push(res.filter(r => r.st === 'net').map(r => r.t.name).join('、') + '讀不到，請確認網路');
+    }
+    vRenderTools(); render(); if (good.includes('雲端權杖與金鑰')) refresh();
+    if (bad.length) vMsg((good.length ? `已登入：${good.join('；')}。` : '') + bad.join('，') + '。', true);
+    else vMsg(`好了，已登入：${good.join('；')}。打開工具不用再輸入密碼。`);
+    if (bad.length) vFocus();
   } catch (e) {
-    vMsg('主密碼不對，或保險箱檔案損壞。', true);
+    vMsg('登入失敗：' + errText(e), true);
   } finally { b.disabled = false; }
 };
 
@@ -957,7 +1020,7 @@ $('v-btn-out').onclick = () => {
   }
   for (const t of TOOLS) if (load(t.unlock)) { store(t.unlock, null); n++; }
   vMsg(n ? `已登出 ${n} 項。各工具下次開啟需要重新輸入密碼。` : '這台裝置本來就沒有登入資料。');
-  vRenderList(); render(); refresh();
+  vRenderList(); vRenderTools(); vShowPw(!!vaultFile && !cfg.token); render(); refresh();
 };
 
 document.addEventListener('click', e => {
