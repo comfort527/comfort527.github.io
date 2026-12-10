@@ -665,7 +665,10 @@ const KNOWN = {
 };
 // 其他看起來像登入資料的項目（例如車行路線的同步設定），名稱符合才列出，由使用者勾選
 const LOOKS_SECRET = /token|secret|apikey|api-key|api_key|password|passwd|pwd|unlock|auth|sync|cloud|worker|admin|key$|key:|tdx/i;
-const NOT_SECRET = /^(duty-portal-cache|duty-shared-places|duty-nav|road-history)|:data$|:places$|sidebar|width|theme|layout|cache|:model$/i;
+// 工具自己的資料與同步紀錄（目前開的雲端檔、最近開過、會勘的同步基準、勤務申請的雲端資料庫快取）不是登入資料：
+// 不收進保險箱、主密碼登入時不覆蓋（舊保險箱裡有也跳過）、全部登出時不刪
+const NOT_SECRET = /^(duty-portal-cache|duty-shared-places|duty-nav|road-history|duty-cloud-db)|:data$|:places$|sidebar|width|theme|layout|cache|:model$|cloud-(recent|mark|trip-mark|base)$/i;
+const notLogin = k => !KNOWN[k] && NOT_SECRET.test(k);
 const MAX_ITEM = 8000;
 const vb64 = b => { const u = new Uint8Array(b); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
 const vd64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -754,7 +757,7 @@ async function vaultOpen(pw) {
   const items = JSON.parse(new TextDecoder().decode(plain)).items || {};
   const done = [];
   for (const [k, v] of Object.entries(items)) {
-    if (typeof v !== 'string') continue;
+    if (typeof v !== 'string' || notLogin(k)) continue;
     if (k === CFG_KEY) {   // 雲端設定：只帶入 token、repo，保留這台裝置其他設定
       let src = {}; try { src = JSON.parse(v) || {}; } catch (e) {}
       if (!src.token) continue;
@@ -1012,6 +1015,7 @@ $('v-btn-out').onclick = () => {
   const b = $('v-btn-out');
   if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '確定登出？再按一次'; outTimer = setTimeout(disarmOut, 5000); return; }
   disarmOut();
+  shellCloseAll();   // 入口頁裡開過的工具：先存檔再整個關掉，不留已解鎖的畫面和記憶體裡的權杖
   const items = secretKeys(); let n = 0;
   for (const it of items) {
     if (it.k === CFG_KEY) { cfg = { repo: readJSON(CFG_KEY).repo }; store(CFG_KEY, JSON.stringify(cfg)); }
@@ -1019,7 +1023,7 @@ $('v-btn-out').onclick = () => {
     n++;
   }
   for (const t of TOOLS) if (load(t.unlock)) { store(t.unlock, null); n++; }
-  vMsg(n ? `已登出 ${n} 項。各工具下次開啟需要重新輸入密碼。` : '這台裝置本來就沒有登入資料。');
+  vMsg(n ? `已登出 ${n} 項。各工具下次開啟需要重新輸入密碼，其他分頁開著的工具也會回到解鎖畫面。` : '這台裝置本來就沒有登入資料。');
   vRenderList(); vRenderTools(); vShowPw(!!vaultFile && !cfg.token); render(); refresh();
 };
 
@@ -1151,6 +1155,16 @@ function shellHome(mode = 'replace') {
   if (mode !== 'none') history.replaceState(null, '', location.pathname);
   shellTitle();
   cfg = readJSON(CFG_KEY); refresh(); refreshGuard();   // 剛才在工具裡可能存了檔，回來更新一下
+}
+// 全部登出：每個開過的工具先存檔，再移除分頁框（下次點工具卡重新載入，停在解鎖畫面）
+function shellCloseAll() {
+  if (shell.cur) shellHome();
+  for (const id of Object.keys(shell.frames)) {
+    const f = shell.frames[id];
+    try { const w = f.contentWindow; if (typeof w.persist === 'function') w.persist(); } catch (e) {}
+    try { f.src = 'about:blank'; } catch (e) {}
+    f.remove(); delete shell.frames[id];
+  }
 }
 // 工具在分頁框裡自己換了網址（例如程式直接跳到入口頁或別的工具）
 function shellLoaded(id) {
