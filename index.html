@@ -729,28 +729,23 @@ $('v-form').addEventListener('keydown', e => {
   else if (e.target.matches('#v-save-pw')) { e.preventDefault(); $('v-btn-save').click(); }
 });
 
-// 用開啟密碼解鎖四個工具：讀各工具網站的加密內容，用同樣方式推導金鑰並試解，成功就記在這台裝置（跟工具自己「記住密碼」一樣）
+// 用開啟密碼解鎖四個工具：同時讀各工具網站的加密內容，用同樣方式推導金鑰並試解，成功就記在這台裝置（跟工具自己「記住密碼」一樣）
 async function unlockTools(pw) {
-  const keys = {}, out = [];
-  for (const t of TOOLS) {
+  const keys = {};   // 同一組 salt 只推導一次
+  return Promise.all(TOOLS.map(async t => {
     let P;
     try {
       const html = await (await fetch(t.url + '?t=' + Date.now(), { cache: 'no-store' })).text();
       P = JSON.parse(html.match(PAYLOAD_RE)[2]);
-    } catch (e) { out.push({ t, st: 'net' }); continue; }
-    const ck = P.salt + '|' + P.iter;
-    if (!(ck in keys)) {
-      let raw = await vKey(pw, vd64(P.salt), P.iter);
-      try {
-        const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-        await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(P.iv) }, key, vd64(P.data));
-      } catch (e) { raw = null; }
-      keys[ck] = raw;
-    }
-    if (keys[ck]) { store(t.unlock, JSON.stringify({ salt: P.salt, key: vb64(keys[ck]) })); out.push({ t, st: 'ok' }); }
-    else out.push({ t, st: 'bad' });
-  }
-  return out;
+    } catch (e) { return { t, st: 'net' }; }
+    const raw = await (keys[P.salt + '|' + P.iter] ||= vKey(pw, vd64(P.salt), P.iter));
+    try {
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vd64(P.iv) }, key, vd64(P.data));
+    } catch (e) { return { t, st: 'bad' }; }
+    store(t.unlock, JSON.stringify({ salt: P.salt, key: vb64(raw) }));
+    return { t, st: 'ok' };
+  }));
 }
 // 解開保險箱，回傳 items；密碼不對就丟出錯誤
 async function vaultDecrypt(pw, file = vaultFile) {
@@ -797,16 +792,19 @@ $('v-btn-open').onclick = async () => {
   const b = $('v-btn-open'); b.disabled = true;
   const good = [], bad = [], note = [];
   try {
-    vMsg('解鎖工具中…（需要幾秒）');
+    vMsg('登入中…（需要幾秒）');
+    // 保險箱跟四個工具同時解（各自要推導金鑰，一起做比較快）
+    const vaultP = (async () => {
+      const f = vaultFile || await fetchVault();
+      try { return { f, items: f && await vaultDecrypt(tp, f) }; } catch (e) { return { f, items: null }; }
+    })();
     const res = await unlockTools(tp), okT = res.filter(r => r.st === 'ok');
     if (!okT.length && res.some(r => r.st === 'bad')) { vMsg('開啟密碼不對。', true); vRenderTools(); return vFocus(); }
     if (okT.length) good.push(toolNames(okT));
     if (res.some(r => r.st === 'net')) bad.push(res.filter(r => r.st === 'net').map(r => r.t.name).join('、') + '讀不到，請確認網路');
-    if (!vaultFile) vaultFile = await fetchVault();
+    const vr = await vaultP; vaultFile = vr.f;
     if (vaultFile) {
-      vMsg('打開保險箱中…（需要幾秒）');
-      let items = null, migrate = false;
-      try { items = await vaultDecrypt(tp); } catch (e) {}
+      let items = vr.items, migrate = false;
       if (!items && mp) { try { items = await vaultDecrypt(mp); migrate = true; } catch (e) { bad.push('舊的主密碼不對'); } }
       if (!items && !mp) {
         vShowPw(true); vRenderTools(); render();
@@ -844,17 +842,17 @@ $('v-btn-save').onclick = async () => {
   if (!pw) { $('v-save-pw').focus(); return vMsg('請輸入開啟密碼。', true); }
   const b = $('v-btn-save'); b.disabled = true; vMsg('確認開啟密碼…（需要幾秒）');
   try {
-    const res = await unlockTools(pw);
-    if (!res.some(r => r.st === 'ok')) { vMsg(res.some(r => r.st === 'bad') ? '開啟密碼不對。' : '讀不到工具網站，沒辦法確認開啟密碼，請確認網路。', true); return; }
-    vRenderTools();
-    vMsg('加密中…（需要幾秒）');
     const items = {};
     for (const k of keys) {
       const v = load(k); if (v == null) continue;
       if (k === CFG_KEY) { const c = readJSON(CFG_KEY); items[k] = JSON.stringify({ token: c.token, repo: c.repo }); }
       else items[k] = v;
     }
-    const file = await vaultBuild(pw, items), n = JSON.parse(file).count;
+    const fileP = vaultBuild(pw, items);   // 跟確認密碼同時加密；密碼不對就丟掉
+    const res = await unlockTools(pw);
+    if (!res.some(r => r.st === 'ok')) { vMsg(res.some(r => r.st === 'bad') ? '開啟密碼不對。' : '讀不到工具網站，沒辦法確認開啟密碼，請確認網路。', true); return; }
+    vRenderTools();
+    const file = await fileP, n = JSON.parse(file).count;
     $('v-save-pw').value = '';
     vMsg('上傳到網站中…');
     if (await vUpload(file)) { vaultFile = JSON.parse(file); vMsg(`已存好 ${n} 項。約 1 分鐘後，其他裝置輸入開啟密碼登入就會一起帶入。`); }
