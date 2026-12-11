@@ -134,6 +134,8 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 #dlg-vault .dlg,#dlg-repw .dlg,#dlg-exp .dlg{max-height:88vh;overflow:auto}
 /* 登入視窗：輸入一次開啟密碼，四個工具一起解鎖 */
 #dlg-vault .dlg{width:min(420px,calc(100vw - 32px))}
+.v-form{display:flex;flex-direction:column;gap:12px;margin:0}.v-form[hidden]{display:none}
+.v-form label{margin-bottom:-8px}
 .v-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .v-tools span{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:14px;color:var(--sub);background:#fafaf8}
 .v-tools span.on{border-color:#cfe5df;background:#eef6f4;color:#1f4d47;font-weight:600}
@@ -252,14 +254,23 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
 </dialog>
 
 <dialog id="dlg-vault">
-  <form class="dlg" method="dialog" id="v-form">
+  <!-- 登入用標準表單：每個 form 只有一個密碼欄和一個送出按鈕。送出由 JS 攔下（preventDefault），密碼不會進網址，也不會送到任何地方（CSP 是 form-action 'none'） -->
+  <div class="dlg" id="v-box">
     <h3 id="v-title">登入</h3>
 
     <div class="rw-sec" id="v-in">
       <div class="v-tools" id="v-tools"></div>
-      <label>開啟密碼<input id="v-tool" type="password" autocomplete="current-password" spellcheck="false" placeholder="平常打開工具用的密碼"></label>
-      <label id="v-pw-row" hidden>舊的主密碼（只需要這一次）<input id="v-pw" type="password" autocomplete="off" spellcheck="false" placeholder="以前存保險箱用的那組"></label>
-      <div class="actions"><button type="submit">關閉</button><button type="button" class="primary" id="v-btn-open">登入</button></div>
+      <form id="v-form" class="v-form" method="post" action="./">
+        <label for="v-tool">開啟密碼</label>
+        <input id="v-tool" name="password" type="password" autocomplete="current-password" spellcheck="false" placeholder="平常打開工具用的密碼">
+        <div class="actions"><button type="button" data-vclose>關閉</button><button type="submit" class="primary" id="v-btn-open">登入</button></div>
+      </form>
+      <!-- 只有舊版保險箱才出現；放在另一個表單，登入表單裡就只有一個密碼欄 -->
+      <form id="v-pw-row" class="v-form" method="post" action="./" hidden>
+        <label for="v-pw">舊的主密碼（只需要這一次）</label>
+        <input id="v-pw" name="old-password" type="password" autocomplete="off" spellcheck="false" placeholder="以前存保險箱用的那組">
+        <div class="actions"><button type="submit" class="primary">用舊主密碼開啟</button></div>
+      </form>
       <div class="v-links">
         <button type="button" class="rw-link" data-vm="save">存進保險箱</button>
         <button type="button" class="rw-link danger" id="v-btn-out">全部登出</button>
@@ -269,12 +280,15 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
     <div class="rw-sec" id="v-save" hidden>
       <p class="hint">把這台裝置的權杖和金鑰用開啟密碼加密存到網站。其他裝置登入時，輸入開啟密碼就會一起帶入。</p>
       <div class="vlist" id="v-list"></div>
-      <label>開啟密碼<input id="v-save-pw" type="password" autocomplete="current-password" spellcheck="false" placeholder="平常打開工具用的密碼"></label>
-      <div class="actions"><button type="submit">關閉</button><button type="button" class="primary" id="v-btn-save">加密並存到網站</button></div>
+      <form id="v-form-save" class="v-form" method="post" action="./">
+        <label for="v-save-pw">開啟密碼</label>
+        <input id="v-save-pw" name="password" type="password" autocomplete="current-password" spellcheck="false" placeholder="平常打開工具用的密碼">
+        <div class="actions"><button type="button" data-vclose>關閉</button><button type="submit" class="primary" id="v-btn-save">加密並存到網站</button></div>
+      </form>
       <button type="button" class="rw-link" data-vm="in">← 回到登入</button>
     </div>
     <p id="v-msg" role="status"></p>
-  </form>
+  </div>
 </dialog>
 
 <dialog id="dlg-repw">
@@ -657,6 +671,7 @@ const KNOWN = {
   'road-editor-cloud:v1': '雲端權杖（道路表、勤務申請、會勘紀錄、入口頁共用）',
   'road-editor-ai:key': '道路表 AI 金鑰',
   'routeTdxKey': 'TDX 交通資料金鑰（車行路線、道路表）',
+  'survey-editor:cwa-key': '中央氣象署授權碼（會勘紀錄天氣）',
   'road-editor-unlock:v1': '道路表：記住的開啟密碼',
   'duty-editor-unlock:v1': '勤務申請：記住的開啟密碼',
   'survey-editor-unlock:v1': '會勘紀錄：記住的開啟密碼',
@@ -722,12 +737,14 @@ async function openVault() {
   if (TOOLS.every(t => load(t.unlock)) && cfg.token) vMsg('這台裝置已經登入了。');
   vFocus();
 }
-$('dlg-vault').addEventListener('click', e => { const b = e.target.closest('[data-vm]'); if (b) vMode(b.dataset.vm); });
-$('v-form').addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.isComposing) return;
-  if (e.target.matches('#v-tool,#v-pw')) { e.preventDefault(); $('v-btn-open').click(); }
-  else if (e.target.matches('#v-save-pw')) { e.preventDefault(); $('v-btn-save').click(); }
+$('dlg-vault').addEventListener('click', e => {
+  const b = e.target.closest('[data-vm]'); if (b) vMode(b.dataset.vm);
+  if (e.target.closest('[data-vclose]')) $('dlg-vault').close();
 });
+// 表單一律攔下送出（密碼不進網址、不送出網頁），改由下面的登入／存檔流程處理。按 Enter 或按「登入」都走這裡
+$('v-form').addEventListener('submit', e => { e.preventDefault(); vLogin(); });
+$('v-pw-row').addEventListener('submit', e => { e.preventDefault(); vLogin(); });
+$('v-form-save').addEventListener('submit', e => { e.preventDefault(); vSave(); });
 
 // 用開啟密碼解鎖四個工具：同時讀各工具網站的加密內容，用同樣方式推導金鑰並試解，成功就記在這台裝置（跟工具自己「記住密碼」一樣）
 async function unlockTools(pw) {
@@ -786,7 +803,8 @@ async function vaultBuild(pw, items) {
 const toolNames = list => list.map(r => r.t.short === '會勘' ? r.t.name : r.t.short).join('、');
 
 // 登入：一組開啟密碼 → 解鎖四個工具＋打開保險箱帶入權杖與金鑰
-$('v-btn-open').onclick = async () => {
+async function vLogin() {
+  if ($('v-btn-open').disabled) return;   // 登入中，不重複送出
   const tp = $('v-tool').value, mp = $('v-pw-row').hidden ? '' : $('v-pw').value;
   if (!tp) { vMsg('請輸入開啟密碼。', true); return vFocus(); }
   const b = $('v-btn-open'); b.disabled = true;
@@ -835,7 +853,8 @@ $('v-btn-open').onclick = async () => {
 };
 
 // 存進保險箱：用開啟密碼加密（先確認開啟密碼對，打錯就會解不開）
-$('v-btn-save').onclick = async () => {
+async function vSave() {
+  if ($('v-btn-save').disabled) return;
   const pw = $('v-save-pw').value;
   const keys = [...$$('[data-vk]')].filter(x => x.checked).map(x => x.dataset.vk);
   if (!keys.length) return vMsg('請至少勾選一項。', true);
