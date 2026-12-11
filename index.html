@@ -724,7 +724,7 @@ async function openVault() {
 }
 $('dlg-vault').addEventListener('click', e => { const b = e.target.closest('[data-vm]'); if (b) vMode(b.dataset.vm); });
 $('v-form').addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
+  if (e.key !== 'Enter' || e.isComposing) return;
   if (e.target.matches('#v-tool,#v-pw')) { e.preventDefault(); $('v-btn-open').click(); }
   else if (e.target.matches('#v-save-pw')) { e.preventDefault(); $('v-btn-save').click(); }
 });
@@ -911,6 +911,18 @@ async function openRepw() {
   rwMode(rsFiles.length ? 'apply' : 'change');
 }
 $('dlg-repw').addEventListener('click', e => { const b = e.target.closest('[data-rw]'); if (b) rwMode(b.dataset.rw); });
+// 在密碼欄按 Enter：跳到下一格或執行，不要觸發表單裡第一個「關閉」按鈕把視窗關掉
+$('dlg-repw').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const next = { 'rs-tmp': 'rs-pw', 'rp-old': 'rp-new1', 'rp-new1': 'rp-new2' }[e.target.id];
+  const go = { 'rs-pw': 'rs-go', 'rp-new2': 'rp-go' }[e.target.id];
+  if (!next && !go) return;
+  e.preventDefault();
+  if (next) $(next).focus(); else $(go).click();
+});
+// 關掉登入、開啟密碼視窗時清空所有密碼欄，打過的密碼不留在頁面上（送出時已先讀出，不影響正在進行的動作）
+for (const id of ['dlg-vault', 'dlg-repw'])
+  $(id).addEventListener('close', () => $(id).querySelectorAll('input[type=password],#rs-tmp').forEach(i => { i.value = ''; }));
 // ── 套用新版內容：Claude 用一次性臨時密碼建置的新版放在 _發布暫存/來源/，這裡用臨時密碼解開，
 // 改用現在的開啟密碼＋網站現有的 salt 重新加密（已記住密碼的裝置不受影響），存到 _發布暫存/ 等待部署。
 const RS_DIR = REPW_DIR + '/來源';
