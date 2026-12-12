@@ -424,9 +424,18 @@ function toolSummary(t) {
   if (s.error) return s.error;
   return `雲端 ${s.count} 筆`;
 }
-// 點某份檔案：網址帶 #from=portal&file=檔名.json，工具打開後會直接開那份（車行路線沒有檔名，只開工具）
+// 點某份檔案：網址帶 #from=portal&file=檔名.json，工具打開後會直接開那份
+// 車行路線沒有檔名，改帶行程：#from=portal&trip=行程id&date=YYYY-MM-DD&name=行程名稱（工作台先用 id 找，找不到再用日期＋名稱）
 function fileHref(f) {
-  const t = TOOLS.find(x => x.id === f.tool), name = f.path ? f.path.split('/').pop() : '';
+  const t = TOOLS.find(x => x.id === f.tool);
+  if (f.tool === 'guard') {
+    const q = ['from=portal'];
+    if (f.tripId) q.push('trip=' + encodeURIComponent(f.tripId));
+    if (f.date) q.push('date=' + encodeURIComponent(f.date));
+    if (f.tripName) q.push('name=' + encodeURIComponent(f.tripName));
+    return t.url + '#' + q.join('&');
+  }
+  const name = f.path ? f.path.split('/').pop() : '';
   return t.url + (name && /\.json$/i.test(name) ? '#from=portal&file=' + encodeURIComponent(name) : '');
 }
 function fileLink(f, cls = 'chip ok') {
@@ -1126,7 +1135,7 @@ async function refreshGuard() {
     } catch (e) { throw new Error('工作台同步密碼已更換，請先打開工作台一次'); }
     const doc = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
     guard.files = (Array.isArray(doc.trips) ? doc.trips : []).filter(t => t && isYmd(t.date)).map(t => ({
-      tool: 'guard', name: String(t.name || '未命名行程'), date: t.date, time: +t.at ? new Date(+t.at).toISOString() : ''
+      tool: 'guard', tripId: t.id != null && t.id !== '' ? String(t.id) : '', tripName: t.name ? String(t.name) : '', name: String(t.name || '未命名行程'), date: t.date, time: +t.at ? new Date(+t.at).toISOString() : ''
     }));
     guard.loaded = true;
   } catch (e) {
