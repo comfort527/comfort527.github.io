@@ -854,7 +854,7 @@ async function vLogin() {
       }
     }
     if (good.length) $('v-tool').value = '';
-    vRenderTools(); render(); refresh();
+    vRenderTools(); render(); refresh(); refreshGuard();   // 保險箱可能剛帶入工作台的同步設定
     const head = good.length ? `已登入：${good.join('；')}。` : '';
     if (bad.length) vMsg(head + bad.join('，') + '。' + (note.length ? note.join('；') + '。' : ''), true);
     else vMsg((head ? '好了，' + head : '') + (note.length ? note.join('；') + '。' : '') + '打開工具不用再輸入密碼。');
@@ -1090,7 +1090,7 @@ $('v-btn-out').onclick = () => {
   }
   for (const t of TOOLS) if (load(t.unlock)) { store(t.unlock, null); n++; }
   vMsg(n ? `已登出 ${n} 項。各工具下次開啟需要重新輸入密碼，其他分頁開著的工具也會回到解鎖畫面。` : '這台裝置本來就沒有登入資料。');
-  vRenderList(); vRenderTools(); vShowPw(false); render(); refresh();
+  vRenderList(); vRenderTools(); vShowPw(false); render(); refresh(); refreshGuard();
 };
 
 document.addEventListener('click', e => {
