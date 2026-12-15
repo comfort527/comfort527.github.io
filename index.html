@@ -50,7 +50,7 @@ main{flex:1;min-width:0;max-width:1480px;margin:0 auto;padding:16px 30px 40px}
 .top-btns{display:flex;gap:8px}
 .top button.install{background:#fff;color:#16343a;border-color:#fff;font-weight:600}
 .top button:hover{background:rgba(255,255,255,.24);border-color:#fff}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
 .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;transition:box-shadow .15s,transform .15s}
 .tile:hover{box-shadow:0 6px 16px rgba(20,40,60,.1);transform:translateY(-2px)}
 .tile .ic{width:52px;height:52px;flex:none}
@@ -86,6 +86,8 @@ td .chip{margin:1px 0}
   .pill{display:inline-flex;gap:7px;align-items:center;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:99px;font-size:13px;border:none;color:#fff}
   .mtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:-44px 16px 0;position:relative;z-index:1}
   .mt{background:#fff;border-radius:18px;padding:16px;box-shadow:0 4px 14px rgba(20,40,60,.08);min-height:126px;display:flex;flex-direction:column}
+  .mt:last-child:nth-child(odd){grid-column:1/-1;min-height:0;display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+  .mt:last-child:nth-child(odd) .ic{grid-row:1/4;margin:0}.mt:last-child:nth-child(odd) .lock{margin:0;padding-top:4px}
   .mt .ic{width:56px;height:56px;margin-bottom:10px}
   .mt b{font-size:16.5px}.mt small{color:var(--sub);font-size:12.5px;margin-top:3px}
   .mt .lock{margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--sub)}.mt .lock.on{color:var(--ok)}
@@ -132,7 +134,7 @@ dialog::backdrop{background:rgba(20,30,40,.45)}
 .rw-note b{color:#163f3a}
 .rw-link{align-self:center;border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;padding:4px 6px;cursor:pointer;min-height:0;box-shadow:none}
 #dlg-vault .dlg,#dlg-repw .dlg,#dlg-exp .dlg{max-height:88vh;overflow:auto}
-/* 登入視窗：輸入一次開啟密碼，四個工具一起解鎖 */
+/* 登入視窗：輸入一次開啟密碼，五個工具一起解鎖 */
 #dlg-vault .dlg{width:min(420px,calc(100vw - 32px))}
 .v-form{display:flex;flex-direction:column;gap:12px;margin:0}.v-form[hidden]{display:none}
 .v-form label{margin-bottom:-8px}
@@ -203,7 +205,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
         <div id="d-files"></div>
       </div>
     </div>
-    <p class="note">雲端設定與道路表、勤務申請、會勘紀錄共用（存在這台裝置的瀏覽器裡），在這裡設定一次，三個工具都會套用。車行路線的行程讀取工作台在這台裝置設定的加密同步，在瀏覽器內解密，同步設定請在工作台內管理。本頁只讀取，不會修改任何工具或雲端資料。</p>
+    <p class="note">雲端設定與道路表、勤務申請、會勘紀錄、國外專案共用（存在這台裝置的瀏覽器裡），在這裡設定一次，四個工具都會套用。車行路線的行程讀取工作台在這台裝置設定的加密同步，在瀏覽器內解密，同步設定請在工作台內管理。本頁只讀取，不會修改任何工具或雲端資料。</p>
   </main>
 </div>
 
@@ -241,7 +243,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
     <label>GitHub 權杖
       <span class="rowi"><input id="in-token" type="password" autocomplete="off" spellcheck="false"><button type="button" id="btn-show" aria-pressed="false">顯示</button></span>
     </label>
-    <p class="hint">權杖只存在這台裝置的瀏覽器。道路表、勤務申請、會勘紀錄會一起套用。換裝置時按「登入」輸入開啟密碼，就會一起帶入全部權杖與金鑰。</p>
+    <p class="hint">權杖只存在這台裝置的瀏覽器。道路表、勤務申請、會勘紀錄、國外專案會一起套用。換裝置時按「登入」輸入開啟密碼，就會一起帶入全部權杖與金鑰。</p>
     <p id="dlg-msg"></p>
     <div class="actions">
       <button type="button" class="left" id="btn-disconnect">中斷連線</button>
@@ -307,7 +309,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
     </div>
     <!-- 改開啟密碼 -->
     <div class="rw-sec" id="rp-sec" hidden>
-      <p class="hint">四個工具一起換。換好後，各裝置下次打開要輸入新密碼。</p>
+      <p class="hint">四個工具一起換（國外專案由 GitHub 自動加密，要另外到它的 Secrets 換 PAGE_PASSWORD）。換好後，各裝置下次打開要輸入新密碼。</p>
       <label>目前的密碼<input id="rp-old" type="password" autocomplete="off" spellcheck="false"></label>
       <label>新密碼<input id="rp-new1" type="password" autocomplete="new-password" spellcheck="false" placeholder="至少 12 個字，例如幾個不相干的詞串起來"></label>
       <label>再輸入一次新密碼<input id="rp-new2" type="password" autocomplete="new-password" spellcheck="false"></label>
@@ -332,7 +334,7 @@ html.in-tool .layout,html.in-tool .m{visibility:hidden}
   <form class="dlg" method="dialog">
     <h3>安裝成 App</h3>
     <ol class="steps" id="install-steps"></ol>
-    <p class="hint">裝好後從主畫面或桌面的「工作系統」圖示打開，四個工具都在同一個 App 視窗裡切換。各工具原本的網址照常可用。</p>
+    <p class="hint">裝好後從主畫面或桌面的「工作系統」圖示打開，五個工具都在同一個 App 視窗裡切換。各工具原本的網址照常可用。</p>
     <div class="actions"><button type="submit" class="primary">知道了</button></div>
   </form>
 </dialog>
@@ -346,11 +348,15 @@ const TOOLS = [
   { id: 'guard', img: 'assets/icon-guard.png',  icon: '🗺️', name: '車行路線工作台', short: '車行路線', url: '/guard-route-workbench/', color: '#d9822b', tbg: '#fbeadb', unlock: 'guard-route-unlock:v1' },
   { id: 'road', img: 'assets/icon-road.png',   icon: '🛣️', name: '道路表',       short: '道路表', url: '/road-table-editor/',     color: '#176a70', tbg: '#dcefee', unlock: 'road-editor-unlock:v1',   dir: '行程' },
   { id: 'duty', img: 'assets/icon-duty.png',   icon: '📝', name: '勤務申請',     short: '勤務申請', url: '/duty-request-site/',   color: '#1f6fb5', tbg: '#dde9f6', unlock: 'duty-editor-unlock:v1',   dir: '勤務申請' },
-  { id: 'survey', img: 'assets/icon-survey.png', icon: '📋', name: '會勘紀錄',     short: '會勘', url: '/survey-record-site/',      color: '#1f7a6c', tbg: '#ddf0ea', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄' }
+  { id: 'survey', img: 'assets/icon-survey.png', icon: '📋', name: '會勘紀錄',     short: '會勘', url: '/survey-record-site/',      color: '#1f7a6c', tbg: '#ddf0ea', unlock: 'survey-editor-unlock:v1', dir: '會勘紀錄' },
+  // 國外專案：網頁由 GitHub 自動加密部署（overseas-workbench-editor 的 Secret PAGE_PASSWORD），入口頁換密碼時不重新加密它
+  { id: 'overseas', img: 'assets/icon-overseas.png', icon: '✈️', name: '國外專案工作台', short: '國外專案', url: '/overseas-workbench/', color: '#8a4fa8', tbg: '#f1e6f6', unlock: 'overseas-unlock:v1', dir: '國外專案', auto: true }
 ];
 const DOC_TOOLS = TOOLS.filter(t => t.dir);
-const COLS = TOOLS;                                // 依日期整理的欄位：四個工具（車行路線讀工作台自己的加密同步）
+const COLS = TOOLS;                                // 依日期整理的欄位：五個工具（車行路線讀工作台自己的加密同步；國外專案以出發日列出）
 const WEEK = '日一二三四五六';
+// 某天「應該要有」的工具：國內勤務看四個國內工具；只有國外專案的日子（出發日）只看國外專案
+const needOf = g => Object.keys(g).every(id => id === 'overseas') ? COLS.filter(t => t.id === 'overseas') : COLS.filter(t => t.id !== 'overseas');
 
 const $ = id => document.getElementById(id);
 const $$ = sel => document.querySelectorAll(sel);
@@ -411,6 +417,7 @@ function dateFromDoc(doc) {
   if (doc.global && isYmd(doc.global.date)) return doc.global.date;
   if (isYmd(doc.dutyDate)) return doc.dutyDate;
   if (isYmd(doc.date)) return doc.date;
+  if (doc.app && Array.isArray(doc.DAYS) && doc.DAYS[0] && isYmd(doc.DAYS[0].d)) return doc.DAYS[0].d;   // 國外專案：出發日
   return '';
 }
 
@@ -480,13 +487,13 @@ function render() {
   const groups = groupByDate();
   const emptyMsg = !ready() ? '連線雲端後，這裡會依日期列出各工具的紀錄。' : state.conn === 'bad' ? esc(state.msg) : state.loading ? '讀取中…' : '雲端還沒有紀錄。';
   const shown = showAllDates ? groups : groups.slice(0, 8);
-  $('d-dates').innerHTML = groups.length ? `<table><tr><th>日期</th>${COLS.map(t => `<th>${esc(t.id === 'guard' ? '車行路線' : t.name)}</th>`).join('')}</tr>` +
-    shown.map(([d, g]) => `<tr><td><b>${dateLabel(d)}</b></td>${COLS.map(t => `<td>${g[t.id] ? g[t.id].map(f => fileLink(f)).join(' ') : `<a class="chip miss" href="${t.url}">${t.id === 'guard' ? '無行程' : '未建立'}</a>`}</td>`).join('')}</tr>`).join('') + '</table>' +
+  $('d-dates').innerHTML = groups.length ? `<table><tr><th>日期</th>${COLS.map(t => `<th>${esc(t.id === 'guard' ? '車行路線' : t.id === 'overseas' ? '國外專案' : t.name)}</th>`).join('')}</tr>` +
+    shown.map(([d, g]) => `<tr><td><b>${dateLabel(d)}</b></td>${COLS.map(t => `<td>${g[t.id] ? g[t.id].map(f => fileLink(f)).join(' ') : needOf(g).includes(t) ? `<a class="chip miss" href="${t.url}">${t.id === 'guard' ? '無行程' : '未建立'}</a>` : ''}</td>`).join('')}</tr>`).join('') + '</table>' +
     (groups.length > 8 ? `<button type="button" class="more" data-act="more">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button>` : '')
     : `<div class="empty">${emptyMsg}</div>`;
   $('m-dates').innerHTML = groups.length ? groups.slice(0, showAllDates ? groups.length : 6).map(([d, g]) => {
-    const have = COLS.filter(t => g[t.id]), all = have.length === COLS.length;
-    const sum = all ? '四個工具都已建立' : '缺：' + COLS.filter(t => !g[t.id]).map(t => t.id === 'guard' ? '車行路線' : t.name).join('、');
+    const have = COLS.filter(t => g[t.id]), need = needOf(g), all = need.every(t => g[t.id]);
+    const sum = all ? (need.length === 1 ? '國外專案' : '四個工具都已建立') : '缺：' + need.filter(t => !g[t.id]).map(t => t.id === 'guard' ? '車行路線' : t.name).join('、');
     return `<div class="row" style="--c:${all ? '#176a70' : '#d9a441'}"><i class="bar"></i><div class="txt">${dateLabel(d)}<small>${esc(sum)}</small>
       <div class="links">${have.flatMap(t => g[t.id].map(f => fileLink(f))).join('')}</div></div></div>`;
   }).join('') + (groups.length > 6 ? `<div class="row"><button type="button" class="more" data-act="more" style="margin:0">${showAllDates ? '收合' : `顯示全部 ${groups.length} 天`}</button></div>` : '')
@@ -496,7 +503,7 @@ function render() {
   const recent = allFiles().slice().sort((a, b) => (b.time || '').localeCompare(a.time || '') || (b.date || '').localeCompare(a.date || '')).slice(0, 10);
   const fileRow = f => { const t = TOOLS.find(x => x.id === f.tool); return `<a class="file" href="${esc(fileHref(f))}"><span><span class="tag" style="background:${t.color}">${esc(t.short)}</span>${esc(f.name)}</span><small>${esc(f.time ? timeLabel(f.time) : '')}</small></a>`; };
   $('d-files').innerHTML = recent.length ? recent.map(fileRow).join('') : `<div class="empty">${emptyMsg}</div>`;
-  $('m-files').innerHTML = recent.length ? recent.map(f => { const t = TOOLS.find(x => x.id === f.tool); return `<a class="row" href="${esc(fileHref(f))}" style="--c:${t.color}"><i class="bar"></i><div class="txt">${esc(f.name)}<small>${esc(t.name)}${f.date ? '・勤務日 ' + dateLabel(f.date) : ''}</small></div><span class="r">${esc(f.time ? timeLabel(f.time) : '')}</span></a>`; }).join('') : `<div class="empty">${emptyMsg}</div>`;
+  $('m-files').innerHTML = recent.length ? recent.map(f => { const t = TOOLS.find(x => x.id === f.tool); return `<a class="row" href="${esc(fileHref(f))}" style="--c:${t.color}"><i class="bar"></i><div class="txt">${esc(f.name)}<small>${esc(t.name)}${f.date ? (f.tool === 'overseas' ? '・出發日 ' : '・勤務日 ') + dateLabel(f.date) : ''}</small></div><span class="r">${esc(f.time ? timeLabel(f.time) : '')}</span></a>`; }).join('') : `<div class="empty">${emptyMsg}</div>`;
 }
 
 // ── 讀取雲端 ──
@@ -573,7 +580,7 @@ $('btn-disconnect').onclick = () => {
   cfg = { repo: cfg.repo };
   store(CFG_KEY, JSON.stringify(cfg));
   $('in-token').value = '';
-  dlgMsg('已中斷連線，這台裝置不再保存權杖（三個工具一起生效）。');
+  dlgMsg('已中斷連線，這台裝置不再保存權杖（四個工具一起生效）。');
   refresh();
 };
 
@@ -585,7 +592,7 @@ const PAT_URL = 'https://github.com/settings/personal-access-tokens';
 const EXP_ITEMS = [
   { id: 'github', name: 'GitHub 權杖（雲端存檔）', steps: [
     `到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a>，找到這把權杖按「Regenerate token」（權限會保留），到期日選 90 天。`,
-    '複製新權杖，回入口頁按「雲端設定」，貼上後按「連線」。道路表、勤務申請、會勘紀錄會一起換好。',
+    '複製新權杖，回入口頁按「雲端設定」，貼上後按「連線」。道路表、勤務申請、會勘紀錄、國外專案會一起換好。',
     '按「登入」→「存進保險箱」重新存一次，其他電腦才會拿到新權杖。'] },
   { id: 'guardsync', name: '車行路線同步權杖', steps: [
     `同樣到 GitHub 的 <a href="${PAT_URL}" target="_blank" rel="noopener">Personal access tokens</a> 重新產生（只需要 guard-route-data 的 Contents 讀寫）。`,
@@ -677,7 +684,7 @@ document.addEventListener('change', e => {
 // 換裝置：輸入開啟密碼 → 解開 → 只補上這台還沒有的項目（雲端設定只補 token、repo，已有的不覆蓋）。
 const VAULT_URL = '/vault.json', VAULT_REPO = 'comfort527/comfort527.github.io', VAULT_PATH = 'vault.json', VAULT_ITER = 1200000;
 const KNOWN = {
-  'road-editor-cloud:v1': '雲端權杖（道路表、勤務申請、會勘紀錄、入口頁共用）',
+  'road-editor-cloud:v1': '雲端權杖（道路表、勤務申請、會勘紀錄、國外專案、入口頁共用）',
   'road-editor-ai:key': '道路表 AI 金鑰',
   'routeTdxKey': 'TDX 交通資料金鑰（車行路線、道路表）',
   'routeLocCfg': '車行路線：對方位置回傳（Worker 網址與管理密鑰，短連結也用這組）',
@@ -688,6 +695,7 @@ const KNOWN = {
   'duty-editor-unlock:v1': '勤務申請：記住的開啟密碼',
   'survey-editor-unlock:v1': '會勘紀錄：記住的開啟密碼',
   'guard-route-unlock:v1': '車行路線：記住的開啟密碼',
+  'overseas-unlock:v1': '國外專案：記住的開啟密碼',
   'duty-portal-expiry:v1': '到期提醒日期'
 };
 // 其他看起來像登入資料的項目（例如車行路線的同步設定），名稱符合才列出，由使用者勾選
@@ -758,14 +766,15 @@ $('v-form').addEventListener('submit', e => { e.preventDefault(); vLogin(); });
 $('v-pw-row').addEventListener('submit', e => { e.preventDefault(); vLogin(); });
 $('v-form-save').addEventListener('submit', e => { e.preventDefault(); vSave(); });
 
-// 用開啟密碼解鎖四個工具：同時讀各工具網站的加密內容，用同樣方式推導金鑰並試解，成功就記在這台裝置（跟工具自己「記住密碼」一樣）
+// 用開啟密碼解鎖各工具：同時讀各工具網站的加密內容，用同樣方式推導金鑰並試解，成功就記在這台裝置（跟工具自己「記住密碼」一樣）
 async function unlockTools(pw) {
   const keys = {};   // 同一組 salt 只推導一次
   return Promise.all(TOOLS.map(async t => {
     let P;
     try {
-      const html = await (await fetch(t.url + '?t=' + Date.now(), { cache: 'no-store' })).text();
-      P = JSON.parse(html.match(PAYLOAD_RE)[2]);
+      const r = await fetch(t.url + '?t=' + Date.now(), { cache: 'no-store' });
+      if (r.status === 404) return { t, st: 'none' };   // 網站還沒上線（例如剛加入的工具），略過
+      P = JSON.parse((await r.text()).match(PAYLOAD_RE)[2]);
     } catch (e) { return { t, st: 'net' }; }
     const raw = await (keys[P.salt + '|' + P.iter] ||= vKey(pw, vd64(P.salt), P.iter));
     try {
@@ -814,7 +823,7 @@ async function vaultBuild(pw, items) {
 }
 const toolNames = list => list.map(r => r.t.short === '會勘' ? r.t.name : r.t.short).join('、');
 
-// 登入：一組開啟密碼 → 解鎖四個工具＋打開保險箱帶入權杖與金鑰
+// 登入：一組開啟密碼 → 解鎖各工具＋打開保險箱帶入權杖與金鑰
 async function vLogin() {
   if ($('v-btn-open').disabled) return;   // 登入中，不重複送出
   const tp = $('v-tool').value, mp = $('v-pw-row').hidden ? '' : $('v-pw').value;
@@ -823,7 +832,7 @@ async function vLogin() {
   const good = [], bad = [], note = [];
   try {
     vMsg('登入中…（需要幾秒）');
-    // 保險箱跟四個工具同時解（各自要推導金鑰，一起做比較快）
+    // 保險箱跟各工具同時解（各自要推導金鑰，一起做比較快）
     const vaultP = (async () => {
       const f = vaultFile || await fetchVault();
       try { return { f, items: f && await vaultDecrypt(tp, f) }; } catch (e) { return { f, items: null }; }
@@ -831,6 +840,7 @@ async function vLogin() {
     const res = await unlockTools(tp), okT = res.filter(r => r.st === 'ok');
     if (!okT.length && res.some(r => r.st === 'bad')) { vMsg('開啟密碼不對。', true); vRenderTools(); return vFocus(); }
     if (okT.length) good.push(toolNames(okT));
+    if (okT.length && res.some(r => r.st === 'bad')) bad.push(toolNames(res.filter(r => r.st === 'bad')) + '的開啟密碼跟其他工具不一樣，請在該工具自己輸入');
     if (res.some(r => r.st === 'net')) bad.push(res.filter(r => r.st === 'net').map(r => r.t.name).join('、') + '讀不到，請確認網路');
     const vr = await vaultP; vaultFile = vr.f;
     if (vaultFile) {
@@ -1030,6 +1040,7 @@ $('rp-go').onclick = async () => {
     const newKey = await pbk(p1, newSalt, 600000, 'encrypt');
     const out = [];
     for (const t of TOOLS) {
+      if (t.auto) { line(t, '由 GitHub 自動加密：請到 overseas-workbench-editor 的 Secrets 把 PAGE_PASSWORD 換成新密碼', 'ok'); continue; }
       line(t, '讀取網站…');
       const html = await (await fetch(t.url + 'index.html?t=' + Date.now(), { cache: 'no-store' })).text();
       const m = html.match(PAYLOAD_RE); if (!m) throw Object.assign(new Error('找不到加密內容'), { tool: t });
@@ -1055,7 +1066,7 @@ $('rp-go').onclick = async () => {
     rpMsg('上傳到私人資料 repo…');
     let fail = '';
     for (const f of out) { fail = await rpPut(REPW_DIR + '/' + f.name, f.html); if (fail) break; }
-    if (!fail) rpMsg(`四個新版網頁已存到私人資料 repo 的「${REPW_DIR}」資料夾（加密過，看不到內容）。${vaultNote}請跟 Claude 說「部署新密碼」，換好之後各裝置第一次打開要輸入新密碼。`);
+    if (!fail) rpMsg(`四個新版網頁已存到私人資料 repo 的「${REPW_DIR}」資料夾（加密過，看不到內容）。${vaultNote}請跟 Claude 說「部署新密碼」，換好之後各裝置第一次打開要輸入新密碼。國外專案請另外到 overseas-workbench-editor 的 Secrets 把 PAGE_PASSWORD 換成新密碼。`);
     else {
       // 瀏覽器常會擋「一次下載多個檔案」，所以改成每個檔案一顆下載按鈕，由使用者逐一點
       for (const f of out) {

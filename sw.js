@@ -1,9 +1,9 @@
 // 工作系統（入口頁）離線快取
 // 只處理入口頁自己的檔案：/、/index.html、/manifest.webmanifest、/assets/。
-// 四個工具（/road-table-editor/ 等）與雲端連線一律不經過這裡，維持各工具原本的行為與快取。
-const VERSION = 'portal-v2';
+// 各工具（/road-table-editor/ 等）與雲端連線一律不經過這裡，維持各工具原本的行為與快取。
+const VERSION = 'portal-v3';
 const CORE = ['/', '/manifest.webmanifest', '/assets/hero.jpg', '/assets/hero-m.jpg', '/assets/app-192.png',
-  '/assets/icon-road.png', '/assets/icon-duty.png', '/assets/icon-survey.png', '/assets/icon-guard.png'];
+  '/assets/icon-road.png', '/assets/icon-duty.png', '/assets/icon-survey.png', '/assets/icon-guard.png', '/assets/icon-overseas.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
