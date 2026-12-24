@@ -1252,12 +1252,7 @@ function shellFrameClick(e, id) {
   if (isHomePath(u.pathname)) { e.preventDefault(); e.stopPropagation(); shellHome(); return; }
   const t = toolOfPath(u.pathname); if (!t || t.id === id) return;
   e.preventDefault(); e.stopPropagation();
-  let hash = u.hash;   // 已開著的工具也照樣送過去：工具會在 hashchange 時顯示日期提示或開檔
-  if (!hash && a.dataset.tool && t.id !== 'guard') {   // 頁首切換列：照原本規則帶日期（只在第一次打開時用得到）
-    const d = a.ownerDocument.getElementById('dutyNav')?.dataset.d || '';
-    if (isYmd(d) && readJSON('duty-nav:v1').carry !== false) hash = `#from=${id}&date=${d}`;
-  }
-  shellOpen(t.id, hash, 'replace');
+  shellOpen(t.id, u.hash, 'replace');   // 已開著的工具也照樣送過去：工具會在 hashchange 時開檔（切換時不帶日期）
 }
 // 工具解鎖時會整頁重寫（document.open），之前掛的事件會被清掉，所以定時檢查、重新掛上
 function shellHook(id) {
